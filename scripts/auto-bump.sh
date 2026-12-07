@@ -6,7 +6,7 @@
 #
 # Sets startos/versions/current.ts to `<upstream>:0` (a new upstream always
 # starts at package revision 0), resets ALLOW_DOWNGRADE to false, updates `ARG
-# CKPOOL_REF` in the Dockerfile, then commits the bump to master; Check Upstream
+# CASHSTRATUM_REF` in the Dockerfile, then commits the bump to master; Check Upstream
 # then dispatches Tag and Release. Check that every patch in patches/apply.py
 # still applies to the new source first.
 #
@@ -53,12 +53,16 @@ src = re.sub(r"const ALLOW_DOWNGRADE = (true|false)", "const ALLOW_DOWNGRADE = f
 open(path, 'w').write(src)
 PY
 
-sed -i -E "s|^ARG CKPOOL_REF=.*|ARG CKPOOL_REF=${TAG}|" Dockerfile
+sed -i -E "s|^ARG CASHSTRATUM_REF=.*|ARG CASHSTRATUM_REF=${TAG}|" Dockerfile
+# The Dockerfile checks the clone against this commit, so it moves with the tag.
+COMMIT=$(git ls-remote https://github.com/cashstratum/cashstratum.git "refs/tags/${TAG}^{}" | cut -f1)
+[ -n "$COMMIT" ] || { echo "no commit found for ${TAG}" >&2; exit 1; }
+sed -i -E "s|^ARG CASHSTRATUM_COMMIT=.*|ARG CASHSTRATUM_COMMIT=${COMMIT}|" Dockerfile
 
 git add "$CURRENT_FILE" Dockerfile
 git -c user.name="github-actions[bot]" \
     -c user.email="github-actions[bot]@users.noreply.github.com" \
-    commit -m "feat: bump EloPool (ckpool) to upstream ${TAG} (${NEW_VERSION})"
+    commit -m "feat: bump EloPool (CashStratum) to upstream ${TAG} (${NEW_VERSION})"
 
 if [ "${DRY_RUN:-0}" = "1" ]; then
   echo "DRY_RUN: committed on master, not pushed"

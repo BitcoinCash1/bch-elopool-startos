@@ -5,10 +5,10 @@ const dict = {
   Configure: 0,
   'Set the payout address and how the pool pays out.': 1,
   'Payout Address': 2,
-  'Where shared mining pays a found block, and where the solo fee is paid. It must belong to the chain the node is on — mainnet addresses start bitcoincash:, the test chains bchtest:, regtest bchreg:.': 3,
+  'Where shared mining pays a found block, and where the solo fee is paid if you choose to keep it. It must belong to the chain the node is on — mainnet addresses start bitcoincash:, the test chains bchtest:, regtest bchreg:.': 3,
   'A Bitcoin Cash address, either CashAddr (bitcoincash:q…) or legacy.': 4,
   'Solo Fee': 5,
-  'The share of a solo-mined block you keep. It applies to solo mining only: shared mining already pays the whole block to your payout address.': 6,
+  'The share of a solo-mined block taken as a fee and paid to the recipient below. 0 turns it off. It applies to solo mining only: shared mining already pays the whole block to your payout address.': 6,
   'Pool Identifier': 7,
   'Written into the coinbase transaction of every block this pool finds, where block explorers show it.': 8,
   'Starting Difficulty': 9,
@@ -33,7 +33,7 @@ const dict = {
   'Choose which Bitcoin Cash node the pool gets its block templates from.': 24,
   'The pool restarts against the new node. If that node is on a different chain, the accumulated share and hashrate figures are cleared, because they do not carry across chains.': 25,
   'Node Backend': 26,
-  'The node must be installed and fully synced before the pool can mine on it.': 27,
+  'Choose the node you have installed. Blocks found before it finishes syncing are rejected by the network.\n- Bitcoin Cash Node: works with its default settings\n- Bitcoin Cash Daemon: works with its default settings\n- Flowee the Hub: raises a task on Flowee to register the login the pool uses\n- Knuth: raises a task on Knuth to turn on JSON-RPC and the full database mode': 27,
   'Bitcoin Cash Node': 28,
   'Bitcoin Cash Daemon': 29,
   'Flowee the Hub': 30,
@@ -42,7 +42,7 @@ const dict = {
   // actions/wipeMiningState.ts
   'Wipe Mining State': 32,
   'Clear the accumulated share counts and hashrate figures and restart the pool. Use it when a miner is stuck showing as idle or the statistics look wrong.': 33,
-  'Every share count and hashrate figure goes back to zero, and connected miners briefly disconnect. Blocks already found are not affected.': 34,
+  "Every share count, hashrate figure and per-miner statistic goes back to zero, both pools' logs are erased, and connected miners briefly disconnect. Coins from blocks already found are not affected.": 34,
 
   // init/taskConfigure.ts
   'Set the address the pool pays a found block to': 35,
@@ -74,13 +74,18 @@ const dict = {
   'The dashboard is ready': 55,
   'The dashboard is not ready': 56,
   Node: 57,
-  'The node switched from ${from} to ${to}. Restarting.': 58,
   'The node is still syncing. Blocks found before it catches up would be rejected by the network.': 59,
   'Mining on ${chain}': 60,
+  'The ${node} node is not installed, or is too old to share its network and RPC login. Install or update it, then start it.': 61,
 
   // Knuth backend (actions/selectNode.ts, dependencies.ts)
-  Knuth: 61,
-  'The pool mines through Knuth over JSON-RPC, which needs JSON-RPC enabled and the full database mode': 62,
+  Knuth: 62,
+  'The pool mines through Knuth over JSON-RPC, which needs JSON-RPC enabled and the full database mode': 63,
+  // Solo fee recipient (actions/configure.ts)
+  'Solo Fee Recipient': 64,
+  'Who the solo fee pays. Supporting the developers splits it 80% to the CashStratum author and 20% to the maintainer of this StartOS package.': 65,
+  'Support the developers': 66,
+  'Your payout address': 67,
 } as const
 
 /**

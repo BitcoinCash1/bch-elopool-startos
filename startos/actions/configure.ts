@@ -20,7 +20,7 @@ export const configure = sdk.Action.withInput(
     payoutAddress: Value.text({
       name: i18n('Payout Address'),
       description: i18n(
-        'Where shared mining pays a found block, and where the solo fee is paid. It must belong to the chain the node is on — mainnet addresses start bitcoincash:, the test chains bchtest:, regtest bchreg:.',
+        'Where shared mining pays a found block, and where the solo fee is paid if you choose to keep it. It must belong to the chain the node is on — mainnet addresses start bitcoincash:, the test chains bchtest:, regtest bchreg:.',
       ),
       required: true,
       default: null,
@@ -39,14 +39,25 @@ export const configure = sdk.Action.withInput(
     poolFee: Value.number({
       name: i18n('Solo Fee'),
       description: i18n(
-        'The share of a solo-mined block you keep. It applies to solo mining only: shared mining already pays the whole block to your payout address.',
+        'The share of a solo-mined block taken as a fee and paid to the recipient below. 0 turns it off. It applies to solo mining only: shared mining already pays the whole block to your payout address.',
       ),
       required: true,
-      default: 1,
+      default: 2,
       min: 0,
       max: 10,
       integer: false,
       units: '%',
+    }),
+    soloFeeRecipient: Value.select({
+      name: i18n('Solo Fee Recipient'),
+      description: i18n(
+        'Who the solo fee pays. Supporting the developers splits it 80% to the CashStratum author and 20% to the maintainer of this StartOS package.',
+      ),
+      default: 'developers',
+      values: {
+        developers: i18n('Support the developers'),
+        self: i18n('Your payout address'),
+      },
     }),
     poolIdentifier: Value.text({
       name: i18n('Pool Identifier'),
@@ -79,7 +90,8 @@ export const configure = sdk.Action.withInput(
     const store = await storeJson.read().once()
     return {
       payoutAddress: store?.payoutAddress ?? '',
-      poolFee: store?.poolFee ?? 1,
+      poolFee: store?.poolFee ?? 2,
+      soloFeeRecipient: store?.soloFeeRecipient ?? 'developers',
       poolIdentifier: store?.poolIdentifier ?? 'EloPool',
       poolDifficulty: store?.poolDifficulty ?? 42,
     }
