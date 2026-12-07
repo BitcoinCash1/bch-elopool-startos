@@ -9,9 +9,9 @@
 > upstream documentation is accurate and fully applicable — see the
 > Documentation section of `instructions.md` for links.
 
-[EloPool](https://github.com/skaisser/ckpool) is a Bitcoin Cash fork of ckpool: a mining pool your hardware connects to over stratum, building block templates from your own node. This package runs it as **two pools at once** — shared and solo — plus a dashboard, against whichever of the four Bitcoin Cash nodes you choose.
+[EloPool](https://github.com/cashstratum/cashstratum) runs CashStratum (formerly skaisser's ckpool), a Bitcoin Cash fork of ckpool: a mining pool your hardware connects to over stratum, building block templates from your own node. This package runs it as **two pools at once** — shared and solo — plus a dashboard, against whichever of the three Bitcoin Cash nodes you choose.
 
-- **Upstream repo:** <https://github.com/skaisser/ckpool>
+- **Upstream repo:** <https://github.com/cashstratum/cashstratum>
 - **Wrapper repo:** <https://github.com/Start9-Community/bch-elopool-startos>
 
 ---
@@ -29,7 +29,6 @@
 - [Health Checks](#health-checks)
 - [Backups and Restore](#backups-and-restore)
 - [Limitations and Differences](#limitations-and-differences)
-- [Upstream Updates](#upstream-updates)
 - [Quick Reference for AI Consumers](#quick-reference-for-ai-consumers)
 
 ---
@@ -52,24 +51,31 @@ One image, built here, running three times.
 
 **The image is built from source, natively for each architecture.** Cross-building it on one platform would put the wrong binaries in the other architecture's image while the manifest claimed otherwise.
 
+The build clones ckpool's pinned release tag and fails unless the tag resolves to the pinned commit and carries a valid SSH signature from the pinned key, one of the signing keys on the fork author's GitHub account.
+
 ## Volume and Data Layout
 
-One volume, plus a read-only view of the selected node's.
+One volume, plus a read-only view of what the selected node publishes for its dependents.
 
-| Volume                 | Mount Point | Purpose                            |
-| ---------------------- | ----------- | ---------------------------------- |
-| `main`                 | `/data`     | Both pools' configuration and logs |
-| The node's `main` (ro) | `/mnt/node` | The node's own store               |
+| Volume                   | Mount Point                           | Purpose                                                    |
+| ------------------------ | ------------------------------------- | ---------------------------------------------------------- |
+| `main`                   | `/data`                               | Both pools' configuration and logs                         |
+| The node's `public` (ro) | `/mnt/node-public`, package code only | `rpc/rpc.json`: the node's chain, sync state and RPC login |
 
 | Path         | Written by                 | Holds                                       |
 | ------------ | -------------------------- | ------------------------------------------- |
 | `pool/`      | `main` and the shared pool | Its config, and its share and block history |
 | `solo/`      | `main` and the solo pool   | The same, for solo                          |
+| `dashboard/` | The shared pool            | The node figures the dashboard shows        |
 | `store.json` | Actions                    | Everything the user configures              |
+
+**The dashboard's subcontainer mounts only `pool/log`, `solo/log` and `dashboard/` (read-only)**, so it never holds the node's RPC login: the shared pool's entrypoint queries the node every 5 seconds and writes the few figures the dashboard shows to `dashboard/node-stats.json`. A copy older than 20 seconds is reported as the node being unavailable.
 
 **The two pools keep entirely separate state**, in sibling directories — separate configurations, separate logs, separate totals.
 
-**The node's volume is mounted for its store, not for chain data.** What is read from it is which chain the node is on and — for three of the four nodes — the RPC credentials it published there.
+**Share-log retention is per pool.** The dashboard keeps and counts the newest share-log files, up to 500 of them and 16 MiB in all (the newest file is always kept, and read only up to that size), and removes empty height directories untouched for an hour. The entrypoint refreshes the current and next two height directories every 30 seconds to protect live logging paths from that cleanup.
+
+**Only what the node publishes for its dependents is mounted, and only into the package's own container** — no subcontainer sees any of the node's files. What is read from it is which chain the node is on, whether it reports itself synced, and — for two of the three nodes — the RPC credentials it published there. The chain and credentials are read reactively, so a node that switches chains or changes its RPC login restarts the service onto it.
 
 ## File Models
 
@@ -77,31 +83,28 @@ Two models, one of which is written twice.
 
 | File          | Format | Modelled                | Written by         |
 | ------------- | ------ | ----------------------- | ------------------ |
-| `ckpool.conf` | JSON   | Yes, once per pool      | `main`             |
+| `ckpool.conf` | JSON   | Yes — `FileHelper.json` | `main`, per pool   |
 | `store.json`  | JSON   | Yes — `FileHelper.json` | Actions and `main` |
 
 **Both pool configurations are generated in full at every start**, from the stored settings plus the node address resolved at that moment. A hand-edit does not survive.
-
-**The pool fee has to be written as a decimal**, and that is not a formatting nicety: ckpool reads it through a JSON parser whose "is this a real number" test is false for a whole number, so an integer fee is silently discarded in favour of the built-in default. The model writes it with decimal places for exactly that reason.
 
 The store holds the node selection, the payout address, the fee, the pool identifier and starting difficulty, the Flowee credential, and two pieces of bookkeeping — the "wipe on next start" flag and the last-seen chain, both of which `main` writes itself and are therefore deliberately outside its reactive read.
 
 ## Dependencies
 
-Four declared, **exactly one active** — whichever node you select.
+Three declared, all optional, **exactly one enabled** — whichever node you select.
 
-| Dependency          | Required         | Health checks required | Why                            |
-| ------------------- | ---------------- | ---------------------- | ------------------------------ |
-| Bitcoin Cash Node   | Only if selected | `primary`              | Block templates and submission |
-| Bitcoin Cash Daemon | Only if selected | `rpc-plaintext`        | The same                       |
-| Flowee the Hub      | Only if selected | `primary`              | The same                       |
-| Knuth               | Only if selected | `primary`              | The same                       |
+| Dependency          | Required         | Version         | Health checks required | Why                            |
+| ------------------- | ---------------- | --------------- | ---------------------- | ------------------------------ |
+| Bitcoin Cash Node   | Only if selected | `>=29.0.0:17`   | `primary`              | Block templates and submission |
+| Bitcoin Cash Daemon | Only if selected | `>=0.22.2:8`    | `rpc-plaintext`        | The same                       |
+| Flowee the Hub      | Only if selected | `>=2026.5.2:19` | `primary`              | The same                       |
 
 **They are gated on being up, not on being synced** — a node's initial sync takes days, and reporting that the chain is behind is more useful than refusing to start for the duration. The Node health check is what reports it.
 
 **Each node is dialed differently:** Bitcoin Cash Node remaps its RPC port per chain, so which port to resolve depends on the chain it is on; Bitcoin Cash Daemon is dialed through its plaintext proxy so no certificate has to be trusted; and **Flowee keeps only a hash of each RPC password**, so this package mints its own credential and asks Flowee to register it.
 
-Selecting a node clears the tasks belonging to the nodes you are not on.
+A task this package raised on a node you have switched away from is hidden while that node is not selected; it returns if you select that node again.
 
 ## Network Access and Interfaces
 
@@ -124,6 +127,8 @@ Three interfaces.
 
 **Solo mining pays the finder**, which is what gives a fee something to take a share of. The fee is a percentage, and ckpool only pays it out when a fee address validates — so **without that address, no fee is taken however high the percentage is set**. The package writes the address alongside the fee whenever the fee is non-zero.
 
+**A solo miner's username is its payout address.** A username that is not an address at all mines to your payout address instead; one shaped like an address that fails its checksum or belongs to another chain is refused at login.
+
 Its sibling package, ASICSeer, has no solo mode at all, because its upstream has none.
 
 Both stratum ports are raw TCP and **advertise themselves with a `stratum+tcp://` scheme** rather than an HTTP one, so an address can be copied straight into mining hardware.
@@ -132,15 +137,17 @@ Both stratum ports are raw TCP and **advertise themselves with a `stratum+tcp://
 
 **Nothing is authenticated**, on either stratum port or the dashboard. Anyone who can reach a port can mine there, and anyone who can reach the dashboard sees your statistics.
 
+**The dashboard's Delete button hides a worker's row until that worker's next share**; its statistics stay on disk. The request is refused unless it comes from the dashboard page itself (a same-origin `Origin` and the `X-Requested-With: elopool-dashboard` header). The page is served with a Content-Security-Policy that allows only its own script and no inline handlers, and the stats JSON under `/api/` carries no CORS header.
+
 ## Installation and First-Run Flow
 
 Install raises **two `critical` tasks**: choose the node, and set the payout address. Neither can be skipped — a pool with no node has no work, and shared mining with no address has nowhere to pay a block.
 
-Selecting **Flowee** raises a third task, on Flowee rather than here, asking it to register the credential this package generated. Selecting **Knuth** raises one on Knuth instead, asking it to turn JSON-RPC on and use its full database mode; it is recurring, so turning either back off raises it again.
+Selecting **Flowee** raises a third task, on Flowee rather than here, asking it to register the credential this package generated.
 
 Once the node is running, both pools write their configurations, start, and accept miners.
 
-**Neither pool refuses to start over a fixable problem.** A missing payout address, an address on the wrong chain, or an unreachable node brings the service up with a single failing health check that says which — rather than throwing, because a thrown start-up crash-loops under automatic restart and leaks a mount set every cycle.
+**Neither pool refuses to start over a fixable problem.** A node that is not installed, a missing payout address, an address on the wrong chain, or an unreachable node brings the service up with a single failing health check that says which.
 
 ## Actions
 
@@ -148,15 +155,16 @@ Four actions.
 
 ### Select Node Backend
 
-Chooses which of the four Bitcoin Cash nodes both pools mine against.
+Chooses which of the three Bitcoin Cash nodes both pools mine against.
 
 - **What it changes:** the selection, and through it the dependency, the mount, and the RPC address.
 - **Cost:** both pools restart onto the new node.
+- **Nothing is preselected** until a node has been chosen once; after that the form opens on the current node.
 - **Choosing Flowee raises the credential task on Flowee**, from here rather than from the dependency declaration — which re-runs on every init and would keep asking.
 
 ### Configure
 
-The payout address, the fee, the pool identifier written into blocks, and the starting difficulty. The starting difficulty is also written as ckpool's `highdiff`: ckpool otherwise starts any port above 4000 — the solo port is 4567 — at 1,000,000, and every share from a small miner there is rejected as too easy.
+The payout address, the fee, the pool identifier written into blocks, and the starting difficulty.
 
 - **The address does two jobs**: it is where a shared block pays, and it is where the solo fee is collected.
 - **The fee applies to solo only** — see [Network Access and Interfaces](#network-access-and-interfaces).
@@ -164,7 +172,7 @@ The payout address, the fee, the pool identifier written into blocks, and the st
 
 ### Wipe Mining State
 
-Clears the accumulated share and block statistics for both pools.
+Clears both pools' log directories: their totals, per-miner statistics, share logs and ckpool's own log files. Coins already mined are untouched.
 
 - **What it changes:** sets a flag; the clearing happens on the next start, before the pools launch — because ckpool reloads its totals from its own status file at start.
 
@@ -178,13 +186,12 @@ Shows what to type into mining hardware for each endpoint.
 
 Up to four, one of which lands on another package.
 
-| Task                | Raised on    | Severity   | Raised when                                            | Cleared when           |
-| ------------------- | ------------ | ---------- | ------------------------------------------------------ | ---------------------- |
-| Select Node Backend | This package | `critical` | Install                                                | The action runs        |
-| Configure           | This package | `critical` | Install                                                | The action runs        |
-| Configure (address) | This package | `critical` | A start with no address, or one on the wrong chain     | A valid address is set |
-| Register credential | `flowee`     | `critical` | Flowee is selected                                     | Flowee registers it    |
-| Auto-Configure      | `knuth-bch`  | `critical` | Knuth is selected and its JSON-RPC or full mode is off | Its settings match     |
+| Task                | Raised on    | Severity   | Raised when                                        | Cleared when           |
+| ------------------- | ------------ | ---------- | -------------------------------------------------- | ---------------------- |
+| Select Node Backend | This package | `critical` | Install                                            | The action runs        |
+| Configure           | This package | `critical` | Install                                            | The action runs        |
+| Configure (address) | This package | `critical` | A start with no address, or one on the wrong chain | A valid address is set |
+| Register credential | `flowee`     | `critical` | Flowee is selected                                 | Flowee registers it    |
 
 The address task is raised from the start-up path with its own replay key, so it reappears whenever the address goes missing or stops matching the chain.
 
@@ -192,18 +199,16 @@ The address task is raised from the start-up path with its own replay key, so it
 
 Four checks.
 
-| Check         | Displayed as    | Method                                |
-| ------------- | --------------- | ------------------------------------- |
-| `pool`        | "Shared Mining" | The shared pool's log, then its port  |
-| `solo`        | "Solo Mining"   | The solo pool's log, then its port    |
-| `ui`          | "Web Dashboard" | The dashboard's port                  |
-| `node-status` | "Node"          | The node's store, read from the mount |
+| Check         | Displayed as    | Method                                     |
+| ------------- | --------------- | ------------------------------------------ |
+| `pool`        | "Shared Mining" | The shared pool's log, then its port       |
+| `solo`        | "Solo Mining"   | The solo pool's log, then its port         |
+| `ui`          | "Web Dashboard" | The dashboard's port                       |
+| `node-status` | "Node"          | The node's `rpc.json`, read from the mount |
 
-**Each mining check reads the log before probing its port.** ckpool holds the stratum port open even when it cannot get a block template, so a bare port check would report a healthy pool that mines nothing. The check looks for the two failures that produce exactly that: an address the node rejected, and a node that is not answering.
+**Each mining check reads the log before probing its port.** ckpool holds the stratum port open even when it cannot get a block template, so a bare port check would report a healthy pool that mines nothing. The check looks for the two failures that produce exactly that: an address the node rejected, and a node that is not answering. The carried logging patches turn embedded CR/LF characters into spaces, so each message occupies one physical log line, and prefix `+` to every chunk after the first when ckpool splits a long message into separately stamped lines. The check matches whole physical lines in ckpool's own format (its timestamp, then `Invalid btcaddress: … !` or `CRITICAL: No bitcoinds active!`), splitting only on LF, so miner-supplied text cannot produce a failure line.
 
-**The Node check is how a chain change is noticed.** The node's chain is a file rather than a reactive source, and it has to be re-read — a binding a node moves off is left _disabled_ rather than removed, and a disabled binding still resolves, so the address read would never go null on its own. On a change, the check restarts the service.
-
-When the node reports it is still syncing, that is reported as loading rather than blocking: **a block found on a stale tip would be orphaned**, which is worth saying and not worth refusing to run over.
+When the node reports it is still syncing, that is reported as loading rather than blocking: **a block found on a stale tip would be orphaned**.
 
 ## Backups and Restore
 
@@ -226,10 +231,6 @@ A restored instance comes back on the same node with the same address and fee, r
 
 ---
 
-## Upstream Updates
-
-`check-upstream.yml` looks for a new ckpool release tag daily. When one appears, `scripts/auto-bump.sh` sets `startos/versions/current.ts` to `<upstream>:0`, resets `ALLOW_DOWNGRADE` to `false`, updates `ARG CKPOOL_REF` in the `Dockerfile`, commits the bump straight to `master`, and the workflow dispatches Tag and Release, which builds and publishes the new version. If a patch in `patches/apply.py` no longer applies to the new source, the build stops and nothing is released. Package-only fixes bump the revision after the colon by hand.
-
 ## Quick Reference for AI Consumers
 
 ```yaml
@@ -241,22 +242,21 @@ architectures:
 subcontainers:
   - pool-sub # shared mode
   - solo-sub # ckpool -B (btcsolo)
-  - ui-sub
+  - ui-sub # mounts only pool/log, solo/log and dashboard/ (ro)
 volumes:
-  main: /data # pool/ and solo/ each hold a config and a log dir; store.json at the root
-  # the selected node's main volume is read-only at /mnt/node — for its store, not chain data
+  main: /data # pool/ and solo/ each hold a config and a log dir; dashboard/ holds node-stats.json; store.json at the root
+  # the selected node's public volume is read-only at /mnt/node-public in the package container — rpc/rpc.json only
 file_models:
   - pool/ckpool.conf # generated in full each start
   - solo/ckpool.conf # same, with poolfee + pooladdress
   - store.json # node selection, payout address, fee, identifier, difficulty, flowee creds
 startos_managed_env_vars: [] # everything is ckpool.conf
-dependencies: # exactly one is declared at a time, from the stored selection
-  - bitcoincashd # healthChecks: [primary]; RPC port varies per chain
-  - bchd # healthChecks: [rpc-plaintext]; dialed via the plaintext proxy
-  - flowee # healthChecks: [primary]; needs a credential registered via createTask
-  - knuth-bch # healthChecks: [primary]; RPC port varies per chain; JSON-RPC + full mode via autoconfig task
+dependencies: # all three optional; exactly one enabled at a time, from the stored selection
+  - bitcoincashd # >=29.0.0:17; healthChecks: [primary]; RPC port varies per chain
+  - bchd # >=0.22.2:8; healthChecks: [rpc-plaintext]; dialed via the plaintext proxy
+  - flowee # >=2026.5.2:19; healthChecks: [primary]; needs a credential registered via createTask
 interfaces:
-  pool-mining: { type: p2p, port: 3333 } # shared; block pays btcaddress
+  pool-mining: { type: p2p, port: 3333 } # shared; block pays bchaddress
   solo-mining: { type: p2p, port: 4567 } # solo; block pays the finder, fee to pooladdress
   web-ui: { type: ui, port: 80 }
 actions:
@@ -269,10 +269,9 @@ tasks:
   - { action: configure, severity: critical } # install
   - { action: configure, severity: critical, replayId: payout-address } # raised from main
   - { on: flowee, action: create-dependent-credential, severity: critical }
-  - { on: knuth-bch, action: autoconfig, severity: critical, once: false }
 health_checks:
   - pool # "Shared Mining"; scrapes the log before probing the port
   - solo # "Solo Mining"; same
   - ui # "Web Dashboard"
-  - node-status # "Node"; re-reads the node's chain and restarts on a change
+  - node-status # "Node"; the node's sync state
 ```

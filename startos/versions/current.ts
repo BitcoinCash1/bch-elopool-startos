@@ -1,25 +1,21 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
-/**
- * Whether users may downgrade from this release to an earlier one. Set it per
- * release: `true` only when earlier versions can still read the data this one
- * leaves behind, `false` when this release is one-way.
- */
+/** Whether users may downgrade to an earlier release. */
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '1.3.0:0',
+  version: '1.9.0:0',
   releaseNotes: {
     en_US:
-      "Updates the pool software to skaisser's ckpool v1.3.0. Small miners on the solo port are no longer rejected: ckpool starts any port above 4000 at an ASIC-sized difficulty of 1,000,000 regardless of the configured start difficulty, so both ports now start at the difficulty you set. Knuth is also available again as a node backend, wired like the other nodes. Test-network payout addresses (bchtest:) are accepted again: the pool now recognises the chain names Bitcoin Cash Node and Knuth report for testnet4, scalenet and chipnet.",
+      "The pool software moves to CashStratum v1.9.0, the maintained continuation of skaisser's ckpool. The name, logo and your settings stay the same. New installs default to a 2% solo fee that supports the developers: 80% to the CashStratum author and 20% to the maintainer of this package. Existing installs keep paying the fee to their own payout address. Change either in Configure; a fee of 0 turns it off. Knuth works as a node again, once Knuth is updated to 1.10.0:1. Requires a node package that publishes its RPC login on its public volume.",
     es_ES:
-      'Actualiza el software del pool a ckpool v1.3.0 de skaisser. Los mineros pequeños en el puerto solo ya no son rechazados: ckpool inicia cualquier puerto por encima de 4000 con una dificultad de tamaño ASIC de 1.000.000, sea cual sea la dificultad inicial configurada, así que ahora ambos puertos empiezan con la dificultad que usted fije. Knuth vuelve a estar disponible como nodo, conectado como los demás. Las direcciones de cobro de las redes de prueba (bchtest:) vuelven a aceptarse: el pool ahora reconoce los nombres de cadena que Bitcoin Cash Node y Knuth indican para testnet4, scalenet y chipnet.',
+      'El software del pool pasa a CashStratum v1.9.0, la continuación mantenida del ckpool de skaisser. El nombre, el logo y su configuración no cambian. Las instalaciones nuevas usan por defecto una comisión de solo del 2% que apoya a los desarrolladores: 80% para el autor de CashStratum y 20% para el mantenedor de este paquete. Las instalaciones existentes siguen pagando la comisión a su propia dirección de cobro. Cambie ambas cosas en Configurar; una comisión de 0 la desactiva. Knuth vuelve a funcionar como nodo una vez actualizado a 1.10.0:1.',
     de_DE:
-      'Aktualisiert die Pool-Software auf skaissers ckpool v1.3.0. Kleine Miner am Solo-Port werden nicht mehr abgewiesen: ckpool startet jeden Port über 4000 mit einer ASIC-Schwierigkeit von 1.000.000, unabhängig von der eingestellten Startschwierigkeit — beide Ports starten jetzt mit der von Ihnen gesetzten Schwierigkeit. Knuth steht außerdem wieder als Knoten zur Verfügung und wird wie die anderen angebunden. Auszahlungsadressen der Testnetze (bchtest:) werden wieder akzeptiert: Der Pool erkennt jetzt die Chain-Namen, die Bitcoin Cash Node und Knuth für testnet4, scalenet und chipnet melden.',
+      'Die Pool-Software wechselt zu CashStratum v1.9.0, der gepflegten Fortführung von skaissers ckpool. Name, Logo und Ihre Einstellungen bleiben gleich. Neue Installationen nutzen standardmäßig eine Solo-Gebühr von 2 %, die die Entwickler unterstützt: 80 % an den Autor von CashStratum, 20 % an den Betreuer dieses Pakets. Bestehende Installationen zahlen die Gebühr weiter an ihre eigene Auszahlungsadresse. Beides lässt sich unter Konfigurieren ändern; eine Gebühr von 0 schaltet sie ab. Knuth funktioniert wieder als Knoten, sobald Knuth auf 1.10.0:1 aktualisiert ist.',
     pl_PL:
-      'Aktualizuje oprogramowanie kopalni do ckpool v1.3.0 autorstwa skaisser. Małe koparki na porcie solo nie są już odrzucane: ckpool uruchamia każdy port powyżej 4000 z trudnością na poziomie ASIC 1 000 000, niezależnie od ustawionej trudności początkowej, więc oba porty zaczynają teraz od ustawionej trudności. Knuth znów jest dostępny jako węzeł, podłączony tak jak pozostałe. Adresy wypłat sieci testowych (bchtest:) są znów akceptowane: kopalnia rozpoznaje teraz nazwy łańcuchów, które Bitcoin Cash Node i Knuth zgłaszają dla testnet4, scalenet i chipnet.',
+      'Oprogramowanie kopalni przechodzi na CashStratum v1.9.0, utrzymywaną kontynuację ckpool autorstwa skaisser. Nazwa, logo i Twoje ustawienia pozostają bez zmian. Nowe instalacje domyślnie mają prowizję solo 2% wspierającą twórców: 80% dla autora CashStratum i 20% dla opiekuna tego pakietu. Istniejące instalacje nadal wypłacają prowizję na własny adres wypłat. Oba ustawienia zmienisz w Konfiguruj; prowizja 0 ją wyłącza. Knuth znów działa jako węzeł po aktualizacji do 1.10.0:1.',
     fr_FR:
-      'Met à jour le logiciel du pool vers ckpool v1.3.0 de skaisser. Les petits mineurs sur le port solo ne sont plus rejetés : ckpool démarre tout port au-dessus de 4000 à une difficulté de taille ASIC de 1 000 000, quelle que soit la difficulté de départ configurée ; les deux ports démarrent désormais à la difficulté que vous fixez. Knuth est aussi de nouveau disponible comme nœud, branché comme les autres. Les adresses de paiement des réseaux de test (bchtest:) sont de nouveau acceptées : le pool reconnaît désormais les noms de chaîne que Bitcoin Cash Node et Knuth indiquent pour testnet4, scalenet et chipnet.',
+      'Le logiciel du pool passe à CashStratum v1.9.0, la suite maintenue du ckpool de skaisser. Le nom, le logo et vos réglages ne changent pas. Les nouvelles installations utilisent par défaut des frais de solo de 2 % qui soutiennent les développeurs : 80 % pour l’auteur de CashStratum et 20 % pour le mainteneur de ce paquet. Les installations existantes continuent de verser les frais à leur propre adresse de paiement. Modifiez l’un ou l’autre dans Configurer ; des frais de 0 les désactivent. Knuth fonctionne de nouveau comme nœud une fois mis à jour en 1.10.0:1.',
   },
   migrations: {
     up: async ({ effects }) => {},

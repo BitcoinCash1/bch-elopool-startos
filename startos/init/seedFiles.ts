@@ -5,10 +5,15 @@ import { sdk } from '../sdk'
 // Seeds the Flowee credential exactly once and then leaves it alone, rather
 // than gating on `kind === 'install'`: the task that registers it on Flowee has
 // nothing to send without it, and it postdates installs that already exist.
-export const seedFiles = sdk.setupOnInit(async (effects) => {
+export const seedFiles = sdk.setupOnInit(async (effects, kind) => {
   const store = await storeJson.read().once()
 
   await storeJson.merge(effects, {
+    // CashStratum's documented production fee, paid to its developers.
+    ...(kind === 'install' && {
+      poolFee: 2,
+      soloFeeRecipient: 'developers' as const,
+    }),
     ...(!store?.floweeRpcUser && {
       floweeRpcUser: `bch_elopool_${utils.getDefaultString({
         charset: 'a-z',

@@ -4,23 +4,18 @@ import { configure } from './actions/configure'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
+  DEV_FEE_ADDRESSES,
+  MAINTAINER_SHARE_BP,
   Network,
-  nodeMountpoint,
   nodeNetwork,
   nodeRpcBridge,
+  nodeRpcJson,
   poolPort,
+  readNodeRpc,
   rootDir,
   soloPort,
   uiPort,
 } from './utils'
-
-/** The fields `main` reads out of the selected node's own `store.json`. */
-type NodeStore = {
-  network?: string
-  rpcUser?: string
-  rpcPassword?: string
-  fullySynced?: boolean
-}
 
 /**
  * Which chain an address belongs to, by prefix. The node is not asked: Flowee's
@@ -47,6 +42,13 @@ const addressPrefix = {
   regtest: 'bchreg:',
 }
 
+const hasCkpoolLogMessage = (log: string, pattern: string) => {
+  const line = new RegExp(
+    `^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3}\\] ${pattern}$`,
+  )
+  return log.split('\n').some((entry) => line.test(entry))
+}
+
 export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting EloPool'))
 
@@ -57,6 +59,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
       node: s.nodePackageId,
       payoutAddress: s.payoutAddress.trim(),
       poolFee: s.poolFee,
+      soloFeeRecipient: s.soloFeeRecipient,
       poolIdentifier: s.poolIdentifier,
       poolDifficulty: s.poolDifficulty,
       floweeRpcUser: s.floweeRpcUser,
@@ -65,20 +68,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .const(effects)
   const node = settings?.node ?? 'bitcoincashd'
 
-  const mounts = sdk.Mounts.of()
-    .mountVolume({
-      volumeId: 'main',
-      subpath: null,
-      mountpoint: rootDir,
-      readonly: false,
-    })
-    .mountDependency({
-      dependencyId: node,
-      volumeId: 'main',
-      subpath: null,
-      mountpoint: nodeMountpoint,
-      readonly: true,
-    })
+  const mounts = sdk.Mounts.of().mountVolume({
+    volumeId: 'main',
+    subpath: null,
+    mountpoint: rootDir,
+    readonly: false,
+  })
 
   const poolSub = sdk.SubContainer.of(
     effects,
@@ -92,27 +87,61 @@ export const main = sdk.setupMain(async ({ effects }) => {
     mounts,
     'solo-sub',
   )
+  // The dashboard sees the pools' logs and what the shared pool publishes
+  // for it, never the configs or store that hold the node login.
   const uiSub = sdk.SubContainer.of(
     effects,
     { imageId: 'elopool' },
-    mounts,
+    sdk.Mounts.of()
+      .mountVolume({
+        volumeId: 'main',
+        subpath: 'pool/log',
+        mountpoint: `${rootDir}/pool/log`,
+        readonly: false,
+      })
+      .mountVolume({
+        volumeId: 'main',
+        subpath: 'solo/log',
+        mountpoint: `${rootDir}/solo/log`,
+        readonly: false,
+      })
+      .mountVolume({
+        volumeId: 'main',
+        subpath: 'dashboard',
+        mountpoint: `${rootDir}/dashboard`,
+        readonly: true,
+      }),
     'ui-sub',
   )
 
-  const readNodeStore = async (): Promise<NodeStore | null> => {
-    const res = await poolSub
-      .exec(['cat', `${nodeMountpoint}/store.json`])
-      .catch(() => null)
-    if (!res || res.exitCode !== 0) return null
-    try {
-      return JSON.parse(res.stdout.toString()) as NodeStore
-    } catch {
-      return null
-    }
-  }
+  /**
+   * Mining is impossible: report it, rather than throw. A thrown `main`
+   * crash-loops under auto-restart and leaks a mount set every cycle.
+   */
+  const blocked = (message: string) =>
+    sdk.Daemons.of(effects).addHealthCheck('mining', {
+      ready: {
+        display: i18n('Mining'),
+        // The result only changes when main restarts, so check once.
+        gracePeriod: 0,
+        trigger: async function* () {
+          yield
+        },
+        fn: async () => ({ result: 'failure', message }) as const,
+      },
+      requires: [],
+    })
 
-  const nodeStore = await readNodeStore()
-  const reported = nodeStore?.network ?? 'mainnet'
+  const nodeRpc = await readNodeRpc(effects, node)
+  if (!nodeRpc) {
+    return blocked(
+      i18n(
+        'The ${node} node is not installed, or is too old to share its network and RPC login. Install or update it, then start it.',
+        { node },
+      ),
+    )
+  }
+  const reported = nodeRpc.network
   const network = nodeNetwork(reported)
   if (!network) {
     throw new Error(
@@ -129,27 +158,14 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const rpcUser =
     node === 'flowee'
       ? (settings?.floweeRpcUser ?? '')
-      : (nodeStore?.rpcUser ?? node)
+      : (nodeRpc.rpcUser ?? node)
   const rpcPassword =
     node === 'flowee'
       ? (settings?.floweeRpcPassword ?? '')
-      : (nodeStore?.rpcPassword ?? '')
+      : (nodeRpc.rpcPassword ?? '')
 
   const payoutAddress = settings?.payoutAddress ?? ''
   const payoutChain = addressChain(payoutAddress)
-
-  /**
-   * Mining is impossible: report it, rather than throw. A thrown `main`
-   * crash-loops under auto-restart and leaks a mount set every cycle.
-   */
-  const blocked = (message: string) =>
-    sdk.Daemons.of(effects).addHealthCheck('mining', {
-      ready: {
-        display: i18n('Mining'),
-        fn: async () => ({ result: 'failure', message }) as const,
-      },
-      requires: [],
-    })
 
   const raisePayoutTask = (reason: string) =>
     sdk.action.createOwnTask(effects, configure, 'critical', {
@@ -209,7 +225,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const identifier = settings?.poolIdentifier ?? 'EloPool'
   const common = {
     btcd: [{ url: rpcAddress, auth: rpcUser, pass: rpcPassword, notify: true }],
-    btcaddress: payoutAddress,
+    bchaddress: payoutAddress,
     blockpoll: 100,
     update_interval: 30,
     mindiff: 1,
@@ -225,9 +241,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
   await ckpoolConf('pool').write(effects, {
     ...common,
     btcsig: `/${identifier}/`,
-    serverurl: [`0.0.0.0:${poolPort}`],
+    serverurl: [`[::]:${poolPort}`],
     logdir: `${rootDir}/pool/log`,
-    // Shared mining pays the whole block to `btcaddress`, so a fee here would
+    // Shared mining pays the whole block to `bchaddress`, so a fee here would
     // only take a cut of the operator's own reward.
     poolfee: 0,
   })
@@ -237,13 +253,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
   await ckpoolConf('solo').write(effects, {
     ...common,
     btcsig: `/${identifier}-solo/`,
-    serverurl: [`0.0.0.0:${soloPort}`],
+    serverurl: [`[::]:${soloPort}`],
     logdir: `${rootDir}/solo/log`,
     // Solo pays the finder, so a fee has something to take a share of. ckpool
     // reads `poolfee` as a percentage and pays it to `pooladdress` — without
     // that address it takes nothing, however high the percentage.
     poolfee: soloFee,
-    ...(soloFee > 0 ? { pooladdress: payoutAddress } : {}),
+    ...(soloFee > 0 &&
+      (settings?.soloFeeRecipient === 'developers'
+        ? {
+            pooladdress: DEV_FEE_ADDRESSES.author[networkChain(network)],
+            pooladdress2: DEV_FEE_ADDRESSES.maintainer[networkChain(network)],
+            poolfee2_bp: MAINTAINER_SHARE_BP,
+          }
+        : { pooladdress: payoutAddress })),
   })
 
   /**
@@ -261,7 +284,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         .then((r) => r.stdout?.toString() ?? '')
         .catch(() => '')
 
-      if (/invalid b(tc|ch)address/i.test(log)) {
+      if (hasCkpoolLogMessage(log, 'Invalid b(c|t)caddress: .+ !')) {
         return {
           result: 'failure',
           message: i18n(
@@ -270,7 +293,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
           ),
         } as const
       }
-      if (/No bitcoinds active/i.test(log)) {
+      if (hasCkpoolLogMessage(log, 'CRITICAL: No bitcoinds active!')) {
         return {
           result: 'failure',
           message: i18n(
@@ -314,7 +337,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
     })
     .addDaemon('ui', {
       subcontainer: uiSub,
-      exec: { command: ['ui-entrypoint.sh'], sigtermTimeout: 10_000 },
+      exec: {
+        command: ['ui-entrypoint.sh'],
+        env: { POOL_PORT: String(poolPort), SOLO_PORT: String(soloPort) },
+        sigtermTimeout: 10_000,
+      },
       ready: {
         display: i18n('Web Dashboard'),
         fn: () =>
@@ -329,23 +356,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
       ready: {
         display: i18n('Node'),
         fn: async () => {
-          // The node's chain is a file, not a reactive source, so a change is
-          // noticed here — for every node, BCHN included: the binding it moves
-          // off a chain is left disabled, and a disabled binding still
-          // resolves, so the bridge read never goes null.
-          const current = await readNodeStore()
-          const moved = current?.network && nodeNetwork(current.network)
-          if (moved && moved !== network) {
-            console.info(
-              i18n('The node switched from ${from} to ${to}. Restarting.', {
-                from: network,
-                to: moved,
-              }),
-            )
-            await effects.restart()
-            return { result: 'loading', message: null } as const
-          }
-
+          const current = await nodeRpcJson.read().once()
           if (!current) {
             return {
               result: 'failure',

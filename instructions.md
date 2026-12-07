@@ -2,7 +2,7 @@
 
 ## Documentation
 
-- [ckpool](https://github.com/skaisser/ckpool) — the upstream pool server, its configuration reference and release notes.
+- [CashStratum](https://github.com/cashstratum/cashstratum) — the upstream pool server, its configuration reference and release notes.
 
 ## What you get on StartOS
 
@@ -24,7 +24,7 @@ Two mining endpoints and a dashboard, all fed by a Bitcoin Cash node running on 
 
 ### Pointing miners at the pools
 
-**Connection Info** gives you the `stratum+tcp://` addresses for both endpoints, along with the username and password format. Set the username to a Bitcoin Cash address, optionally followed by a dot and a name for the machine — `bitcoincash:qr….rig1`. On the solo endpoint that address is what a block it finds pays to. Miners with no name are numbered `worker01`, `worker02` and so on. The password is not checked; anything will do.
+**Connection Info** gives you the `stratum+tcp://` addresses for both endpoints, along with the username and password format. Set the username to a Bitcoin Cash address, optionally followed by a dot and a name for the machine — `bitcoincash:qr….rig1`. On the solo endpoint that address is what a block it finds pays to; a username that is not an address mines to your own payout address, and a mistyped address is refused. Miners with no name are numbered `worker01`, `worker02` and so on. The password is not checked; anything will do.
 
 ### Web Dashboard
 
@@ -35,7 +35,7 @@ Shows both pools side by side: current hashrate, accepted shares, connected work
 - **Configure** — your payout address, the fee you keep from a solo-mined block, the identifier written into the coinbase of blocks you find, and the difficulty new miners start at. Saving restarts both pools.
 - **Select Node Backend** — switch which node the pools mine on. If the new node is on a different chain, the accumulated share and hashrate figures are cleared, because they do not carry across chains.
 - **Connection Info** — the addresses and login format for your miners.
-- **Wipe Mining State** — clears every share count and hashrate figure and restarts. Use it when a miner is stuck showing as idle or the statistics look wrong. Blocks already found are not affected.
+- **Wipe Mining State** — clears every share count, hashrate figure and per-miner statistic, erases both pools' logs, and restarts. Use it when a miner is stuck showing as idle or the statistics look wrong. Coins from blocks already found are not affected.
 
 ## Limitations
 
