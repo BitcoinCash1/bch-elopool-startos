@@ -10,8 +10,8 @@ RUN apt-get update && \
     ca-certificates git openssh-client python3 && \
     rm -rf /var/lib/apt/lists/*
 
-ARG CASHSTRATUM_REF=v1.10.1
-ARG CASHSTRATUM_COMMIT=a4c08c85620da8180e00aafc907dca7a46aacadb
+ARG CASHSTRATUM_REF=v1.11.0
+ARG CASHSTRATUM_COMMIT=34b7c8757db6a0982833ee2454636ca7131d69f3
 # The one of github.com/skaisser's SSH signing keys that signs CashStratum's tags.
 ARG CASHSTRATUM_SIGNING_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILkQFBOHCWwbjA3XalQoFml3zndzyQlXT4qfNpxmG1rQ"
 RUN git -c advice.detachedHead=false clone --depth 1 --branch "${CASHSTRATUM_REF}" \

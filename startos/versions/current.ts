@@ -4,9 +4,9 @@ import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '1.10.1:0',
+  version: '1.11.0:0',
   releaseNotes: {
-    en_US: 'Updates EloPool (ckpool) to upstream 1.10.1.',
+    en_US: 'Updates EloPool (ckpool) to upstream 1.11.0.',
   },
   migrations: {
     up: async ({ effects }) => {},
