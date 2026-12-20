@@ -4,9 +4,10 @@ import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '1.11.0:0',
+  version: '1.11.0:1',
   releaseNotes: {
-    en_US: 'Updates EloPool (ckpool) to upstream 1.11.0.',
+    en_US:
+      'Connection Info no longer lists the internal bridge address (startos.internal) that external miners cannot reach on StartOS 0.4.3.',
   },
   migrations: {
     up: async ({ effects }) => {},
