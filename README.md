@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon.png" alt="EloPool Logo" width="21%">
+  <img src="icon.svg" alt="EloPool Logo" width="21%">
 </p>
 
 # EloPool on StartOS
