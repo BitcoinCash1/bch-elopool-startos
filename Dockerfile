@@ -6,7 +6,7 @@ FROM debian:bookworm AS build
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential autoconf automake libtool pkg-config \
-    libssl-dev libzmq3-dev \
+    libssl-dev libzmq3-dev libsodium-dev \
     ca-certificates git openssh-client && \
     rm -rf /var/lib/apt/lists/*
 
@@ -24,9 +24,10 @@ RUN git -c advice.detachedHead=false clone --depth 1 --branch "${CASHSTRATUM_REF
 
 WORKDIR /build/cashstratum
 
-# Stratum V2 stays off, as in upstream's own release builds: the vendored
-# secp256k1 tree lacks the autotools macros its configure needs.
-RUN ./autogen.sh && ./configure --disable-sv2 && make -j"$(nproc)" \
+# Compile in Stratum V2 support (docs/sv2.md). The release tree bundles the
+# secp256k1 ellswift/schnorrsig modules, and libsodium-dev is installed above;
+# --enable-sv2 fails configure rather than silently producing a V1-only binary.
+RUN ./autogen.sh && ./configure --enable-sv2 && make -j"$(nproc)" \
  && make -C test check -j"$(nproc)"
 
 # ── Runtime ─────────────────────────────────────────────────────────
@@ -36,7 +37,7 @@ ENV NODE_ENV=production
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    nginx libssl3 libzmq5 curl jq && \
+    nginx libssl3 libzmq5 libsodium23 curl jq && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /build/cashstratum/src/ckpool /usr/local/bin/

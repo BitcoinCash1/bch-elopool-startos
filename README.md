@@ -51,7 +51,7 @@ One image, built here, running three times.
 
 **The image is built from source, natively for each architecture.** Cross-building it on one platform would put the wrong binaries in the other architecture's image while the manifest claimed otherwise.
 
-The build clones CashStratum's pinned release tag and fails unless the tag resolves to the pinned commit and carries a valid SSH signature from the pinned key, one of the signing keys on the fork author's GitHub account.
+The build clones CashStratum's pinned release tag and fails unless the tag resolves to the pinned commit and carries a valid SSH signature from the pinned key, one of the signing keys on the fork author's GitHub account. It builds with `--enable-sv2` and libsodium so the binary includes Stratum V2 support; the package's generated configurations still expose the Stratum V1 endpoints only.
 
 ## Volume and Data Layout
 
