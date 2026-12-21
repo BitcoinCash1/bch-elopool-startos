@@ -1,25 +1,15 @@
 #!/usr/bin/env python3
-"""Patch ckpool for the supported BCH nodes and single-line logging.
+"""Patch CashStratum for single-line logging. Run from the CashStratum source root.
 
-Upstream targets Bitcoin Cash Node, whose JSON-RPC the pool assumes. BCHD and
-Flowee the Hub each break a different one of those assumptions, and each break
-is silent — the pool starts, holds the stratum port open, and never produces
-work. Run from the ckpool source root.
+The dashboard and the health checks read the pool's log line by line, so a
+message must not be able to start a forged stamped line.
 
 Every replacement below asserts its expected hit count, so an upstream bump that
-moves one of these lines fails the image build instead of shipping a pool that
-cannot mine against one node.
+moves one of these lines fails the image build instead of shipping a pool with
+unmarked log lines.
 """
 
 import sys
-
-COINBASE_AUX_FLAGS = (
-    'flags = json_string_value(json_object_get(coinbase_aux, "flags"));'
-)
-COINBASE_AUX_GUARDED = (
-    'flags = coinbase_aux ? json_string_value(json_object_get(coinbase_aux, '
-    '"flags")) : NULL;'
-)
 
 # (why, file, find, replace, expected hit count)
 PATCHES = [
@@ -51,52 +41,6 @@ PATCHES = [
         '\t\tLOGMSGSIZ(65536, LOG_NOTICE, "%s Received response: %s", stamp, buf2);',
         '\t\t/* Preserve socket reply payloads for machine consumers. */\n'
         '\t\tlogmsg(LOG_NOTICE, "%s Received response: %s", stamp, buf2);',
-        1,
-    ),
-    (
-        'BCHD rejects a JSON-RPC request with no "id" member; upstream omits it',
-        'src/bitcoin.c',
-        r'{\"method\": ',
-        r'{\"id\":0,\"method\": ',
-        9,
-    ),
-    (
-        'and the getblockchaininfo call that picks the CashAddr prefix',
-        'src/generator.c',
-        r'{\"method\": ',
-        r'{\"id\":0,\"method\": ',
-        1,
-    ),
-    (
-        'that prefix lookup knows none of the test-chain names BCHN and BCHD '
-        'report, so it falls back to bitcoincash: and rejects every bchtest: address',
-        'src/generator.c',
-        '!strcmp(chain, "test") || ',
-        '!strcmp(chain, "test") || !strcmp(chain, "testnet3") || '
-        '!strcmp(chain, "test4") || !strcmp(chain, "scale") || '
-        '!strcmp(chain, "chip") || ',
-        1,
-    ),
-    (
-        'BCHD errors on the "coinbasetxn" GBT capability unless --miningaddr is set',
-        'src/bitcoin.c',
-        r'\"coinbasetxn\", ',
-        '',
-        1,
-    ),
-    (
-        'coinbaseaux is optional per BIP22 and Flowee omits it, so reading its '
-        '"flags" subfield dereferences NULL',
-        'src/bitcoin.c',
-        COINBASE_AUX_FLAGS,
-        COINBASE_AUX_GUARDED,
-        1,
-    ),
-    (
-        'and the same field must stop being required of the template',
-        'src/bitcoin.c',
-        ' || !coinbase_aux',
-        '',
         1,
     ),
 ]

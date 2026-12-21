@@ -9,9 +9,9 @@
 > upstream documentation is accurate and fully applicable — see the
 > Documentation section of `instructions.md` for links.
 
-[EloPool](https://github.com/skaisser/ckpool) is a Bitcoin Cash fork of ckpool: a mining pool your hardware connects to over stratum, building block templates from your own node. This package runs it as **two pools at once** — shared and solo — plus a dashboard, against whichever of the three Bitcoin Cash nodes you choose.
+[EloPool](https://github.com/cashstratum/cashstratum) runs CashStratum (formerly skaisser's ckpool), a Bitcoin Cash fork of ckpool: a mining pool your hardware connects to over stratum, building block templates from your own node. This package runs it as **two pools at once** — shared and solo — plus a dashboard, against whichever of the three Bitcoin Cash nodes you choose.
 
-- **Upstream repo:** <https://github.com/skaisser/ckpool>
+- **Upstream repo:** <https://github.com/cashstratum/cashstratum>
 - **Wrapper repo:** <https://github.com/Start9-Community/bch-elopool-startos>
 
 ---

@@ -1,34 +1,40 @@
-# ── Build ckpool ────────────────────────────────────────────────────
-FROM ubuntu:22.04 AS build
+# ── Build CashStratum ───────────────────────────────────────────────
+# Built on the runtime image's Debian release, so the binary links against the
+# same glibc, OpenSSL and ZeroMQ it runs with.
+FROM debian:bookworm AS build
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential autoconf automake libtool pkg-config \
-    libssl-dev libjansson-dev libzmq3-dev \
+    libssl-dev libzmq3-dev \
     ca-certificates git openssh-client python3 && \
     rm -rf /var/lib/apt/lists/*
 
-ARG CKPOOL_REF=v1.3.0
-ARG CKPOOL_COMMIT=0479f860e439d835d56779d2881312668994750c
-# The one of github.com/skaisser's SSH signing keys that signed CKPOOL_REF.
-ARG CKPOOL_SIGNING_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILkQFBOHCWwbjA3XalQoFml3zndzyQlXT4qfNpxmG1rQ"
-RUN git -c advice.detachedHead=false clone --depth 1 --branch "${CKPOOL_REF}" \
-    https://github.com/skaisser/ckpool.git /build/ckpool \
- && cd /build/ckpool \
- && git checkout -q "${CKPOOL_COMMIT}" \
- && test "$(git rev-parse HEAD)" = "${CKPOOL_COMMIT}" \
- && printf 'skaisser@gmail.com namespaces="git" %s\n' "${CKPOOL_SIGNING_KEY}" >/tmp/allowed_signers \
- && git -c gpg.ssh.allowedSignersFile=/tmp/allowed_signers verify-tag "${CKPOOL_REF}"
+ARG CASHSTRATUM_REF=v1.11.0
+ARG CASHSTRATUM_COMMIT=34b7c8757db6a0982833ee2454636ca7131d69f3
+# The one of github.com/skaisser's SSH signing keys that signs CashStratum's tags.
+ARG CASHSTRATUM_SIGNING_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILkQFBOHCWwbjA3XalQoFml3zndzyQlXT4qfNpxmG1rQ"
+RUN git -c advice.detachedHead=false clone --depth 1 --branch "${CASHSTRATUM_REF}" \
+    https://github.com/cashstratum/cashstratum.git /build/cashstratum \
+ && cd /build/cashstratum \
+ && git checkout -q "${CASHSTRATUM_COMMIT}" \
+ && test "$(git rev-parse HEAD)" = "${CASHSTRATUM_COMMIT}" \
+ && printf 'skaisser@gmail.com namespaces="git" %s\n' "${CASHSTRATUM_SIGNING_KEY}" >/tmp/allowed_signers \
+ && git -c gpg.ssh.allowedSignersFile=/tmp/allowed_signers verify-tag "${CASHSTRATUM_REF}"
 
 COPY patches/ /build/patches/
-WORKDIR /build/ckpool
+WORKDIR /build/cashstratum
 
-# Every patch below either fails the build or is asserted afterwards: a `sed`
-# whose pattern stops matching a future upstream is otherwise silent, and the
-# resulting binary breaks only against one of the three nodes.
+# Every patch either fails the build or is asserted afterwards: a replacement
+# whose anchor stops matching a future upstream is otherwise silent.
 RUN python3 /build/patches/apply.py
 
-RUN ./autogen.sh && ./configure && make -j"$(nproc)"
+# Stratum V2 stays off, as in upstream's own release builds: the vendored
+# secp256k1 tree lacks the autotools macros its configure needs.
+# At most 8 jobs: the build host may be running other work, such as a test VM.
+RUN jobs=$(nproc); [ "$jobs" -gt 8 ] && jobs=8; \
+    ./autogen.sh && ./configure --disable-sv2 && make -j"$jobs" \
+ && make -C test check -j"$jobs"
 
 # ── Runtime ─────────────────────────────────────────────────────────
 FROM node:22.23.4-bookworm-slim
@@ -37,11 +43,11 @@ ENV NODE_ENV=production
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    nginx libssl3 libjansson4 libzmq5 curl jq && \
+    nginx libssl3 libzmq5 curl jq && \
     rm -rf /var/lib/apt/lists/*
 
-COPY --from=build /build/ckpool/src/ckpool /usr/local/bin/
-COPY --from=build /build/ckpool/src/ckpmsg /usr/local/bin/
+COPY --from=build /build/cashstratum/src/ckpool /usr/local/bin/
+COPY --from=build /build/cashstratum/src/ckpmsg /usr/local/bin/
 
 # WebUI static files
 COPY webui/ /var/www/html/

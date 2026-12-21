@@ -2,7 +2,7 @@
 
 ## Documentation
 
-- [ckpool](https://github.com/skaisser/ckpool) — the upstream pool server, its configuration reference and release notes.
+- [CashStratum](https://github.com/cashstratum/cashstratum) — the upstream pool server, its configuration reference and release notes.
 
 ## What you get on StartOS
 

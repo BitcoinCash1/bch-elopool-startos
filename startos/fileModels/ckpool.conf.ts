@@ -17,6 +17,7 @@ const shape = z.looseObject({
   serverurl: z.array(z.string()),
   mindiff: z.number(),
   startdiff: z.number(),
+  highdiff: z.number(),
   maxdiff: z.number(),
   logdir: z.string(),
   poolfee: z.number(),
