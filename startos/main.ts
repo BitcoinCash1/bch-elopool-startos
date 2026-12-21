@@ -274,7 +274,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         .then((r) => r.stdout?.toString() ?? '')
         .catch(() => '')
 
-      if (hasCkpoolLogMessage(log, 'Invalid b(c|t)caddress: .+ !')) {
+      if (hasCkpoolLogMessage(log, 'Invalid bchaddress: .+ !.*')) {
         return {
           result: 'failure',
           message: i18n(

@@ -7,13 +7,13 @@ RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential autoconf automake libtool pkg-config \
     libssl-dev libzmq3-dev \
-    ca-certificates git openssh-client python3 && \
+    ca-certificates git openssh-client && \
     rm -rf /var/lib/apt/lists/*
 
 ARG CASHSTRATUM_REF=v1.11.0
 ARG CASHSTRATUM_COMMIT=34b7c8757db6a0982833ee2454636ca7131d69f3
 # The one of github.com/skaisser's SSH signing keys that signs CashStratum's tags.
-ARG CASHSTRATUM_SIGNING_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILkQFBOHCWwbjA3XalQoFml3zndzyQlXT4qfNpxmG1rQ"
+ARG CASHSTRATUM_SIGNING_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBxScxDdchfpU9BQnWfbfeYRUCg7B3fauR5U1MBJT9/b"
 RUN git -c advice.detachedHead=false clone --depth 1 --branch "${CASHSTRATUM_REF}" \
     https://github.com/cashstratum/cashstratum.git /build/cashstratum \
  && cd /build/cashstratum \
@@ -22,19 +22,12 @@ RUN git -c advice.detachedHead=false clone --depth 1 --branch "${CASHSTRATUM_REF
  && printf 'skaisser@gmail.com namespaces="git" %s\n' "${CASHSTRATUM_SIGNING_KEY}" >/tmp/allowed_signers \
  && git -c gpg.ssh.allowedSignersFile=/tmp/allowed_signers verify-tag "${CASHSTRATUM_REF}"
 
-COPY patches/ /build/patches/
 WORKDIR /build/cashstratum
-
-# Every patch either fails the build or is asserted afterwards: a replacement
-# whose anchor stops matching a future upstream is otherwise silent.
-RUN python3 /build/patches/apply.py
 
 # Stratum V2 stays off, as in upstream's own release builds: the vendored
 # secp256k1 tree lacks the autotools macros its configure needs.
-# At most 8 jobs: the build host may be running other work, such as a test VM.
-RUN jobs=$(nproc); [ "$jobs" -gt 8 ] && jobs=8; \
-    ./autogen.sh && ./configure --disable-sv2 && make -j"$jobs" \
- && make -C test check -j"$jobs"
+RUN ./autogen.sh && ./configure --disable-sv2 && make -j"$(nproc)" \
+ && make -C test check -j"$(nproc)"
 
 # ── Runtime ─────────────────────────────────────────────────────────
 FROM node:22.23.4-bookworm-slim
