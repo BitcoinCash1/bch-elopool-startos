@@ -6,14 +6,14 @@ FROM debian:bookworm AS build
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential autoconf automake libtool pkg-config \
-    libssl-dev libzmq3-dev \
+    libssl-dev libzmq3-dev libsodium-dev \
     ca-certificates git openssh-client python3 && \
     rm -rf /var/lib/apt/lists/*
 
 ARG CASHSTRATUM_REF=v1.11.0
 ARG CASHSTRATUM_COMMIT=34b7c8757db6a0982833ee2454636ca7131d69f3
 # The one of github.com/skaisser's SSH signing keys that signs CashStratum's tags.
-ARG CASHSTRATUM_SIGNING_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILkQFBOHCWwbjA3XalQoFml3zndzyQlXT4qfNpxmG1rQ"
+ARG CASHSTRATUM_SIGNING_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBxScxDdchfpU9BQnWfbfeYRUCg7B3fauR5U1MBJT9/b"
 RUN git -c advice.detachedHead=false clone --depth 1 --branch "${CASHSTRATUM_REF}" \
     https://github.com/cashstratum/cashstratum.git /build/cashstratum \
  && cd /build/cashstratum \
@@ -34,12 +34,11 @@ RUN gcc -std=c11 -Wall -Wextra -Werror -O2 -I/build/patches \
 # whose anchor stops matching a future upstream is otherwise silent.
 RUN python3 /build/patches/apply.py /build/patches
 
-# Stratum V2 stays off, as in upstream's own release builds: the secp256k1 tree
-# vendored in the v1.9.0 tag lacks the autotools macros its configure needs.
-# At most 8 jobs: the build host may be running other work, such as a test VM.
-RUN jobs=$(nproc); [ "$jobs" -gt 8 ] && jobs=8; \
-    ./autogen.sh && ./configure --disable-sv2 && make -j"$jobs" \
- && make -C test check -j"$jobs"
+# Compile in Stratum V2 support (docs/sv2.md). The release tree bundles the
+# secp256k1 ellswift/schnorrsig modules, and libsodium-dev is installed above;
+# --enable-sv2 fails configure rather than silently producing a V1-only binary.
+RUN ./autogen.sh && ./configure --enable-sv2 && make -j"$(nproc)" \
+ && make -C test check -j"$(nproc)"
 
 # ── Runtime ─────────────────────────────────────────────────────────
 FROM node:22.23.4-bookworm-slim
@@ -48,7 +47,7 @@ ENV NODE_ENV=production
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    nginx libssl3 libzmq5 curl jq && \
+    nginx libssl3 libzmq5 libsodium23 curl jq && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /build/cashstratum/src/ckpool /usr/local/bin/

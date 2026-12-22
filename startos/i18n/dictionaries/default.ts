@@ -12,12 +12,12 @@ const dict = {
   'Pool Identifier': 7,
   'Written into the coinbase transaction of every block this pool finds, where block explorers show it.': 8,
   'Starting Difficulty': 9,
-  'The share difficulty a miner is given when it first connects. The pool raises or lowers it from there to match what the miner can actually do.': 10,
+  'The share difficulty a miner starts at. For solo mining, this is also the default minimum.': 10,
 
   // actions/connectionInfo.ts
   'Connection Info': 11,
   'Show what to enter on your mining hardware.': 12,
-  'No mining address is available yet. Start the pool and try again.': 13,
+  'No mining address is available. Check your mining interfaces.': 13,
   'Point your miner at one of the addresses below. Use a Bitcoin Cash address as the username — on the solo endpoint that is the address a block it finds pays to.': 14,
   'Shared Mining Address': 15,
   'A block found here pays your payout address': 16,

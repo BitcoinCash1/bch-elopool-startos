@@ -46,7 +46,7 @@ export const connectionInfo = sdk.Action.withoutInput(
         version: '1',
         title: i18n('Connection Info'),
         message: i18n(
-          'No mining address is available yet. Start the pool and try again.',
+          'No mining address is available. Check your mining interfaces.',
         ),
         result: null,
       }

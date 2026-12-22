@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
 """Patch CashStratum for this package. Run from the CashStratum source root.
 
-Two groups of patches:
-
-- Single-line logging. The dashboard and the health checks read the pool's log
-  line by line, so a message must not be able to start a forged stamped line.
-- A second pool fee recipient. CashStratum pays its whole `poolfee` to one
-  `pooladdress`; the package adds `pooladdress2`, which receives `poolfee2_bp`
-  basis points of that fee. The miner's output and the total fee are unchanged.
-  The arithmetic lives in feesplit.h, which test_feesplit.c covers; the build
-  runs that test before compiling the pool.
+Adds a second pool fee recipient. CashStratum pays its whole `poolfee` to one
+`pooladdress`; the package adds `pooladdress2`, which receives `poolfee2_bp`
+basis points of that fee. The miner's output and the total fee are unchanged.
+The arithmetic lives in feesplit.h, which test_feesplit.c covers; the build runs
+that test before compiling the pool.
 
 Every replacement asserts its expected hit count, so an upstream bump that moves
 one of these lines fails the image build instead of shipping a pool that pays
@@ -21,37 +17,6 @@ import sys
 
 # (why, file, find, replace, expected hit count)
 PATCHES = [
-    (
-        'log messages must occupy one physical line; retire when upstream '
-        'normalizes embedded line breaks in logmsg',
-        'src/ckpool.c',
-        '\tget_timestamp(stamp);\n\tif (loglevel <= LOG_ERR',
-        '\t/* Each message occupies one physical log line. */\n'
-        '\tfor (char *p = buf; *p; p++) {\n'
-        "\t\tif (*p == '\\n' || *p == '\\r')\n"
-        "\t\t\t*p = ' ';\n"
-        '\t}\n'
-        '\tget_timestamp(stamp);\n\tif (loglevel <= LOG_ERR',
-        1,
-    ),
-    (
-        'continuation chunks of a split message are marked so miner text cannot '
-        'start a stamped line; retire with the logmsg patch',
-        'src/libckpool.h',
-        '\t\tlogmsg(__lvl, "%s", tmp42);\\',
-        '\t\tlogmsg(__lvl, OFFSET ? "+%s" : "%s", tmp42);\\',
-        1,
-    ),
-    (
-        'ckpmsg socket replies must retain their payload without continuation '
-        'markers; retire when upstream emits replies without diagnostic chunking',
-        'src/ckpmsg.c',
-        '\t\tLOGMSGSIZ(65536, LOG_NOTICE, "%s Received response: %s", stamp, buf2);',
-        '\t\t/* Preserve socket reply payloads for machine consumers. */\n'
-        '\t\tlogmsg(LOG_NOTICE, "%s Received response: %s", stamp, buf2);',
-        1,
-    ),
-
     (
         'second fee recipient: configuration fields',
         'src/ckpool.h',

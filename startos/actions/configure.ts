@@ -1,6 +1,7 @@
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
+import { defaultPoolDifficulty } from '../utils'
 
 const { InputSpec, Value } = sdk
 
@@ -75,10 +76,10 @@ export const configure = sdk.Action.withInput(
     poolDifficulty: Value.number({
       name: i18n('Starting Difficulty'),
       description: i18n(
-        'The share difficulty a miner is given when it first connects. The pool raises or lowers it from there to match what the miner can actually do.',
+        'The share difficulty a miner starts at. For solo mining, this is also the default minimum.',
       ),
       required: true,
-      default: 42,
+      default: defaultPoolDifficulty,
       min: 1,
       max: 1000000,
       integer: true,
@@ -93,7 +94,7 @@ export const configure = sdk.Action.withInput(
       poolFee: store?.poolFee ?? 2,
       soloFeeRecipient: store?.soloFeeRecipient ?? 'developers',
       poolIdentifier: store?.poolIdentifier ?? 'EloPool',
-      poolDifficulty: store?.poolDifficulty ?? 42,
+      poolDifficulty: store?.poolDifficulty ?? defaultPoolDifficulty,
     }
   },
 

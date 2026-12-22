@@ -18,6 +18,8 @@ export const poolPort = 3333
 export const soloPort = 4567
 export const uiPort = 80
 
+export const defaultPoolDifficulty = 42
+
 export const poolInterfaceId = 'pool-mining'
 export const soloInterfaceId = 'solo-mining'
 export const uiInterfaceId = 'web-ui'
