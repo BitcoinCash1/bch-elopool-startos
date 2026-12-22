@@ -9,6 +9,7 @@ import {
   nodeNetwork,
   nodeRpcBridge,
   nodeRpcJson,
+  payoutAddressTaskReplayId,
   poolPort,
   readNodeRpc,
   rootDir,
@@ -165,9 +166,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const payoutAddress = settings?.payoutAddress ?? ''
   const payoutChain = addressChain(payoutAddress)
 
+  // The payout task must not block main from rechecking the chain.
   const raisePayoutTask = (reason: string) =>
     sdk.action.createOwnTask(effects, configure, 'important', {
-      replayId: 'payout-address',
+      replayId: payoutAddressTaskReplayId,
       reason,
     })
 
@@ -188,7 +190,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     return blocked(message)
   }
 
-  await sdk.action.clearTask(effects, 'payout-address')
+  await sdk.action.clearTask(effects, payoutAddressTaskReplayId)
 
   if (!rpcAddress) {
     return blocked(

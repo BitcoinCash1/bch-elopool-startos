@@ -11,15 +11,19 @@ import {
 
 /** Miners are pointed at `stratum+tcp://<host>:<port>`, so the addresses StartOS shows say so. */
 const stratumScheme = { ssl: 'stratum+tcp', noSsl: 'stratum+tcp' }
+const stratumBindOptions = {
+  protocol: null,
+  transport: 'tcp',
+  addSsl: null,
+  secure: { ssl: false },
+} as const
 
 export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // Stratum is raw TCP, and mining hardware speaks it unencrypted.
   const poolMulti = sdk.MultiHost.of(effects, 'pool-mining')
   const poolOrigin = await poolMulti.bindPort(poolPort, {
-    protocol: null,
+    ...stratumBindOptions,
     preferredExternalPort: poolPort,
-    addSsl: null,
-    secure: { ssl: false },
   })
   const pool = sdk.createInterface(effects, {
     name: i18n('Pool Mining'),
@@ -37,10 +41,8 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
 
   const soloMulti = sdk.MultiHost.of(effects, 'solo-mining')
   const soloOrigin = await soloMulti.bindPort(soloPort, {
-    protocol: null,
+    ...stratumBindOptions,
     preferredExternalPort: soloPort,
-    addSsl: null,
-    secure: { ssl: false },
   })
   const solo = sdk.createInterface(effects, {
     name: i18n('Solo Mining'),
