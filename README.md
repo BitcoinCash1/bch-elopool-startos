@@ -168,6 +168,7 @@ The payout address, the fee, the pool identifier written into blocks, and the st
 
 - **The address does two jobs**: it is where a shared block pays, and it is where the solo fee is collected.
 - **The fee applies to solo only** — see [Network Access and Interfaces](#network-access-and-interfaces).
+- **Starting Difficulty** sets `startdiff` and `highdiff`. The solo port uses `highdiff` as its initial difficulty and default vardiff floor.
 - **The address is checked against the node's chain by prefix**, locally. The node is not asked, because this fork decodes Cash addresses itself and never needed to.
 
 ### Wipe Mining State

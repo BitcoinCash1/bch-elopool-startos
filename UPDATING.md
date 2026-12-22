@@ -4,7 +4,7 @@ This package builds [CashStratum](https://github.com/cashstratum/cashstratum) fr
 
 ## Determining the upstream version
 
-The fork cuts git tags but not always GitHub releases, and its `configure.ac` still carries Con Kolivas' `0.9.9`, so the tags are the version:
+Use CashStratum's git tags to find upstream versions:
 
 ```sh
 git ls-remote --tags https://github.com/cashstratum/cashstratum.git 'refs/tags/v*'
