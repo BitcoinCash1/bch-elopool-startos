@@ -2,7 +2,7 @@
 
 ## Documentation
 
-- [ckpool](https://github.com/skaisser/ckpool) — the upstream pool server, its configuration reference and release notes.
+- [CashStratum](https://github.com/cashstratum/cashstratum) — the upstream pool server, its configuration reference and release notes.
 
 ## What you get on StartOS
 
@@ -32,7 +32,7 @@ Shows both pools side by side: current hashrate, accepted shares, connected work
 
 ### Actions
 
-- **Configure** — your payout address, the fee you keep from a solo-mined block, the identifier written into the coinbase of blocks you find, and the difficulty new miners start at. Saving restarts both pools.
+- **Configure** — your payout address, the fee you keep from a solo-mined block, the identifier written into the coinbase of blocks you find, and the difficulty new miners start at. On the solo port, Starting Difficulty also sets the default minimum difficulty. Saving restarts both pools.
 - **Select Node Backend** — switch which node the pools mine on. If the new node is on a different chain, the accumulated share and hashrate figures are cleared, because they do not carry across chains.
 - **Connection Info** — the addresses and login format for your miners.
 - **Wipe Mining State** — clears every share count, hashrate figure and per-miner statistic, erases both pools' logs, and restarts. Use it when a miner is stuck showing as idle or the statistics look wrong. Coins from blocks already found are not affected.

@@ -1,9 +1,8 @@
 # Security Policy
 
-This policy covers the EloPool StartOS package: the code in this repository, any patches it
-carries, and how it configures and runs EloPool. A vulnerability in ckpool itself belongs with its
-upstream project, [skaisser/ckpool](https://github.com/skaisser/ckpool). Upstream does not publish
-a security policy; contact its maintainer there privately rather than in a public issue.
+This policy covers the EloPool StartOS package: the code in this repository and how it configures
+and runs EloPool. Report vulnerabilities in CashStratum itself privately, following
+[CashStratum's security policy](https://github.com/cashstratum/cashstratum/blob/main/SECURITY.md).
 
 ## Reporting a vulnerability
 
