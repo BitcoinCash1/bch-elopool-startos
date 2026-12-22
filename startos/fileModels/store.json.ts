@@ -1,6 +1,6 @@
 import { FileHelper, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
-import { NODE_IDS } from '../utils'
+import { defaultPoolDifficulty, NODE_IDS } from '../utils'
 
 export const shape = z.looseObject({
   nodePackageId: z.enum(NODE_IDS).catch('bitcoincashd'),
@@ -11,7 +11,7 @@ export const shape = z.looseObject({
   // own payout address; new installs are seeded with 'developers'.
   soloFeeRecipient: z.enum(['developers', 'self']).catch('self'),
   poolIdentifier: z.string().catch('EloPool'),
-  poolDifficulty: z.number().catch(42),
+  poolDifficulty: z.number().catch(defaultPoolDifficulty),
   // Flowee stores only a hash and cannot hand a password back, so the pool
   // mints its own and Select Node Backend registers it there. BCHN and BCHD
   // publish theirs on their `public` volume.

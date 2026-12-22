@@ -51,7 +51,7 @@ One image, built here, running three times.
 
 **The image is built from source, natively for each architecture.** Cross-building it on one platform would put the wrong binaries in the other architecture's image while the manifest claimed otherwise.
 
-The build clones ckpool's pinned release tag and fails unless the tag resolves to the pinned commit and carries a valid SSH signature from the pinned key, one of the signing keys on the fork author's GitHub account.
+The build clones CashStratum's pinned release tag and fails unless the tag resolves to the pinned commit and carries a valid SSH signature from the pinned key, one of the signing keys on the fork author's GitHub account. It builds with `--enable-sv2` and libsodium so the binary includes Stratum V2 support; the package's generated configurations still expose the Stratum V1 endpoints only.
 
 ## Volume and Data Layout
 
@@ -168,6 +168,7 @@ The payout address, the fee, the pool identifier written into blocks, and the st
 
 - **The address does two jobs**: it is where a shared block pays, and it is where the solo fee is collected.
 - **The fee applies to solo only** — see [Network Access and Interfaces](#network-access-and-interfaces).
+- **Starting Difficulty** sets `startdiff` and `highdiff`. The solo port uses `highdiff` as its initial difficulty and default vardiff floor.
 - **The address is checked against the node's chain by prefix**, locally. The node is not asked, because this fork decodes Cash addresses itself and never needed to.
 
 ### Wipe Mining State
@@ -206,7 +207,7 @@ Four checks.
 | `ui`          | "Web Dashboard" | The dashboard's port                       |
 | `node-status` | "Node"          | The node's `rpc.json`, read from the mount |
 
-**Each mining check reads the log before probing its port.** ckpool holds the stratum port open even when it cannot get a block template, so a bare port check would report a healthy pool that mines nothing. The check looks for the two failures that produce exactly that: an address the node rejected, and a node that is not answering. The carried logging patches turn embedded CR/LF characters into spaces, so each message occupies one physical log line, and prefix `+` to every chunk after the first when ckpool splits a long message into separately stamped lines. The check matches whole physical lines in ckpool's own format (its timestamp, then `Invalid btcaddress: … !` or `CRITICAL: No bitcoinds active!`), splitting only on LF, so miner-supplied text cannot produce a failure line.
+**Each mining check reads the log before probing its port.** ckpool holds the stratum port open even when it cannot get a block template, so a bare port check would report a healthy pool that mines nothing. The check looks for the two failures that produce exactly that: an address the node rejected, and a node that is not answering. CashStratum's log output strips control characters, so each message occupies one physical log line. The check matches whole physical lines in ckpool's own format (its timestamp, then `Invalid bchaddress: … !` optionally followed by more text, or `CRITICAL: No bitcoinds active!`), splitting only on LF, so miner-supplied text cannot produce a failure line.
 
 When the node reports it is still syncing, that is reported as loading rather than blocking: **a block found on a stale tip would be orphaned**.
 

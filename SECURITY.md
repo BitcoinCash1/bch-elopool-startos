@@ -1,9 +1,8 @@
 # Security Policy
 
-This policy covers the EloPool StartOS package: the code in this repository, any patches it
-carries, and how it configures and runs EloPool. A vulnerability in CashStratum itself belongs
-with its upstream project, [cashstratum/cashstratum](https://github.com/cashstratum/cashstratum);
-follow [its security policy](https://github.com/cashstratum/cashstratum/blob/main/SECURITY.md).
+This policy covers the EloPool StartOS package: the code in this repository, the fee-split
+patch it carries, and how it configures and runs EloPool. Report vulnerabilities in CashStratum itself privately, following
+[CashStratum's security policy](https://github.com/cashstratum/cashstratum/blob/main/SECURITY.md).
 
 ## Reporting a vulnerability
 

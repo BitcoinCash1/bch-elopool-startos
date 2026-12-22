@@ -4,7 +4,7 @@ This package builds [CashStratum](https://github.com/cashstratum/cashstratum) fr
 
 ## Determining the upstream version
 
-The fork cuts git tags but not always GitHub releases, and its `configure.ac` still carries Con Kolivas' `0.9.9`, so the tags are the version:
+Use CashStratum's git tags to find upstream versions:
 
 ```sh
 git ls-remote --tags https://github.com/cashstratum/cashstratum.git 'refs/tags/v*'
@@ -24,4 +24,4 @@ The current pin is the `CASHSTRATUM_REF` build argument in `Dockerfile`.
 
    Find the key that signed it by trying each candidate as the only `allowed_signers` entry for `git verify-tag` in a clone of the tag; exactly one passes.
 
-2. Build the image (`make x86`). `patches/apply.py` asserts the expected hit count of every patch it applies, so a line that moved upstream fails the build with the patch that needs reanchoring named. Reanchor it against the new source rather than loosening the assertion. The node-compatibility patches prevent a pool that starts and mines nothing; the two logging patches prevent miner text from forging health-check failures. Retire them when upstream both normalizes embedded line breaks in `logmsg` and marks continuation chunks in `LOGMSGSIZ`. The `ckpmsg` reply patch preserves socket payloads without continuation markers for the dashboard; retire it when upstream emits replies without diagnostic chunking.
+2. Build the image (`make x86`). The build verifies the tag signature against the pinned key and runs CashStratum's upstream tests (`make -C test check`). `patches/apply.py` adds the second fee recipient and asserts the expected hit count of every replacement, so a line that moved upstream fails the build and names the patch that needs reanchoring. Reanchor it against the new source rather than loosening the assertion. The mining health checks match CashStratum's `Invalid bchaddress: <address> !` and `CRITICAL: No bitcoinds active!` log lines; update those patterns if upstream changes the wording.

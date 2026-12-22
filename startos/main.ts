@@ -4,6 +4,7 @@ import { configure } from './actions/configure'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
+  defaultPoolDifficulty,
   DEV_FEE_ADDRESSES,
   MAINTAINER_SHARE_BP,
   Network,
@@ -223,17 +224,16 @@ export const main = sdk.setupMain(async ({ effects }) => {
   await storeJson.merge(effects, { wipePending: false, lastNetwork: network })
 
   const identifier = settings?.poolIdentifier ?? 'EloPool'
+  const startingDifficulty = settings?.poolDifficulty ?? defaultPoolDifficulty
   const common = {
     btcd: [{ url: rpcAddress, auth: rpcUser, pass: rpcPassword, notify: true }],
     bchaddress: payoutAddress,
     blockpoll: 100,
     update_interval: 30,
     mindiff: 1,
-    startdiff: settings?.poolDifficulty ?? 42,
-    // ckpool treats a listen port above 4000 as "highdiff" and starts it at
-    // 1,000,000, whatever startdiff says. The solo port is 4567, so without
-    // this CPU and small miners on it have every share rejected as too easy.
-    highdiff: settings?.poolDifficulty ?? 42,
+    startdiff: startingDifficulty,
+    // Ports above 4000 use highdiff as their initial difficulty and floor.
+    highdiff: startingDifficulty,
     // 0 is upstream's default: no cap, vardiff follows the hardware.
     maxdiff: 0,
   }
@@ -284,7 +284,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         .then((r) => r.stdout?.toString() ?? '')
         .catch(() => '')
 
-      if (hasCkpoolLogMessage(log, 'Invalid b(c|t)caddress: .+ !')) {
+      if (hasCkpoolLogMessage(log, 'Invalid bchaddress: .+ !.*')) {
         return {
           result: 'failure',
           message: i18n(
