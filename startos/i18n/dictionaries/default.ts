@@ -22,7 +22,7 @@ const dict = {
   'Shared Mining Address': 15,
   'A block found here pays your payout address': 16,
   'Solo Mining Address': 17,
-  'A block found here pays the miner that found it, less your fee': 18,
+  'A block found here pays the miner that found it, less the solo fee': 18,
   Username: 19,
   'Your Bitcoin Cash address, optionally followed by a dot and a name for that miner — bitcoincash:qr….rig1. Miners with no name are numbered worker01, worker02 and so on.': 20,
   Password: 21,
@@ -54,9 +54,9 @@ const dict = {
   'Pool Mining': 37,
   'Stratum endpoint for shared mining — a block it finds pays your payout address, and you settle with your miners': 38,
   'Solo Mining': 39,
-  'Stratum endpoint for solo mining — a block pays the miner that found it, less your fee': 40,
+  'Stratum endpoint for solo mining — a block pays the miner that found it, less the solo fee': 40,
   'Web Dashboard': 41,
-  'Hashrate, shares, connected workers and block history for both mining modes': 42,
+  'Hashrate, shares, connected workers and blocks found in both mining modes': 42,
 
   // main.ts
   'Starting EloPool': 43,

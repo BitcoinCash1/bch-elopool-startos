@@ -77,7 +77,7 @@ export const connectionInfo = sdk.Action.withoutInput(
             solo,
             i18n('Solo Mining Address'),
             i18n(
-              'A block found here pays the miner that found it, less your fee',
+              'A block found here pays the miner that found it, less the solo fee',
             ),
           ),
           {

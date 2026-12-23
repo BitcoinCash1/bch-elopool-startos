@@ -48,7 +48,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     name: i18n('Solo Mining'),
     id: soloInterfaceId,
     description: i18n(
-      'Stratum endpoint for solo mining — a block pays the miner that found it, less your fee',
+      'Stratum endpoint for solo mining — a block pays the miner that found it, less the solo fee',
     ),
     type: 'p2p',
     masked: false,
@@ -64,7 +64,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     name: i18n('Web Dashboard'),
     id: uiInterfaceId,
     description: i18n(
-      'Hashrate, shares, connected workers and block history for both mining modes',
+      'Hashrate, shares, connected workers and blocks found in both mining modes',
     ),
     type: 'ui',
     masked: false,
