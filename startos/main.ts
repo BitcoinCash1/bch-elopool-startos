@@ -11,6 +11,7 @@ import {
   nodeNetwork,
   nodeRpcBridge,
   nodeRpcJson,
+  payoutAddressTaskReplayId,
   poolPort,
   readNodeRpc,
   rootDir,
@@ -70,7 +71,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const node = settings?.node ?? 'bitcoincashd'
 
   const mounts = sdk.Mounts.of().mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: null,
     mountpoint: rootDir,
     readonly: false,
@@ -95,19 +96,19 @@ export const main = sdk.setupMain(async ({ effects }) => {
     { imageId: 'elopool' },
     sdk.Mounts.of()
       .mountVolume({
-        volumeId: 'main',
+        volume: sdk.volumes.main,
         subpath: 'pool/log',
         mountpoint: `${rootDir}/pool/log`,
         readonly: false,
       })
       .mountVolume({
-        volumeId: 'main',
+        volume: sdk.volumes.main,
         subpath: 'solo/log',
         mountpoint: `${rootDir}/solo/log`,
         readonly: false,
       })
       .mountVolume({
-        volumeId: 'main',
+        volume: sdk.volumes.main,
         subpath: 'dashboard',
         mountpoint: `${rootDir}/dashboard`,
         readonly: true,
@@ -168,9 +169,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const payoutAddress = settings?.payoutAddress ?? ''
   const payoutChain = addressChain(payoutAddress)
 
+  // The payout task must not block main from rechecking the chain.
   const raisePayoutTask = (reason: string) =>
-    sdk.action.createOwnTask(effects, configure, 'critical', {
-      replayId: 'payout-address',
+    sdk.action.createOwnTask(effects, configure, 'important', {
+      replayId: payoutAddressTaskReplayId,
       reason,
     })
 
@@ -191,7 +193,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     return blocked(message)
   }
 
-  await sdk.action.clearTask(effects, 'payout-address')
+  await sdk.action.clearTask(effects, payoutAddressTaskReplayId)
 
   if (!rpcAddress) {
     return blocked(

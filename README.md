@@ -187,14 +187,14 @@ Shows what to type into mining hardware for each endpoint.
 
 Up to four, one of which lands on another package.
 
-| Task                | Raised on    | Severity   | Raised when                                        | Cleared when           |
-| ------------------- | ------------ | ---------- | -------------------------------------------------- | ---------------------- |
-| Select Node Backend | This package | `critical` | Install                                            | The action runs        |
-| Configure           | This package | `critical` | Install                                            | The action runs        |
-| Configure (address) | This package | `critical` | A start with no address, or one on the wrong chain | A valid address is set |
-| Register credential | `flowee`     | `critical` | Flowee is selected                                 | Flowee registers it    |
+| Task                | Raised on    | Severity    | Raised when                                        | Cleared when           |
+| ------------------- | ------------ | ----------- | -------------------------------------------------- | ---------------------- |
+| Select Node Backend | This package | `critical`  | Install                                            | The action runs        |
+| Configure           | This package | `critical`  | Install                                            | The action runs        |
+| Configure (address) | This package | `important` | A start with no address, or one on the wrong chain | A valid address is set |
+| Register credential | `flowee`     | `critical`  | Flowee is selected                                 | Flowee registers it    |
 
-The address task is raised from the start-up path with its own replay key, so it reappears whenever the address goes missing or stops matching the chain.
+The address task is raised from the start-up path with its own replay key, so it reappears whenever the address goes missing or stops matching the chain. It is `important`, not `critical`: StartOS does not start a service again while a critical task is open, so switching the node back to the address's chain could not bring the pool up.
 
 ## Health Checks
 
@@ -268,7 +268,7 @@ actions:
 tasks:
   - { action: select-node, severity: critical } # install
   - { action: configure, severity: critical } # install
-  - { action: configure, severity: critical, replayId: payout-address } # raised from main
+  - { action: configure, severity: important, replayId: payout-address } # raised from main
   - { on: flowee, action: create-dependent-credential, severity: critical }
 health_checks:
   - pool # "Shared Mining"; scrapes the log before probing the port

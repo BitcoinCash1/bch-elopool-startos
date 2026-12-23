@@ -23,6 +23,7 @@ export const defaultPoolDifficulty = 42
 export const poolInterfaceId = 'pool-mining'
 export const soloInterfaceId = 'solo-mining'
 export const uiInterfaceId = 'web-ui'
+export const payoutAddressTaskReplayId = 'payout-address'
 
 /** EloPool's own volume, as seen inside every subcontainer. */
 export const rootDir = '/data'

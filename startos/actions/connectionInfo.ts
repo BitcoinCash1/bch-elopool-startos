@@ -4,22 +4,13 @@ import { sdk } from '../sdk'
 import { poolInterfaceId, soloInterfaceId } from '../utils'
 
 /** The addresses miners on the network can reach a stratum endpoint at. */
-// Drop bridge-only private domains (startos.internal) that SDK 4.1.0 leaves in nonLocal.
 const stratumUrls = (effects: T.Effects, hostId: string, interfaceId: string) =>
   sdk.host
     .getOwn(effects, hostId, (host) =>
       Object.values(host?.bindings ?? {})
         .flatMap((b) => Object.values(b.interfaces))
         .find((i) => i.id === interfaceId)
-        ?.addressInfo.nonLocal.filter({
-          exclude: {
-            predicate: (h) =>
-              h.metadata.kind === 'private-domain' &&
-              h.metadata.gateways.length > 0 &&
-              h.metadata.gateways.every((g) => g === 'lxcbr0'),
-          },
-        })
-        .format(),
+        ?.addressInfo.nonLocal.format(),
     )
     .once()
 
