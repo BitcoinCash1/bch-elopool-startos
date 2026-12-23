@@ -9,7 +9,7 @@
 > upstream documentation is accurate and fully applicable — see the
 > Documentation section of `instructions.md` for links.
 
-[EloPool](https://github.com/cashstratum/cashstratum) runs CashStratum (formerly skaisser's ckpool), a Bitcoin Cash fork of ckpool: a mining pool your hardware connects to over stratum, building block templates from your own node. This package runs it as **two pools at once** — shared and solo — plus a dashboard, against whichever of the three Bitcoin Cash nodes you choose.
+[EloPool](https://github.com/cashstratum/cashstratum) runs CashStratum (formerly skaisser's ckpool), a Bitcoin Cash fork of ckpool: a mining pool your hardware connects to over stratum, building block templates from your own node. This package runs it as **two pools at once** — shared and solo — plus a dashboard, against whichever of the four Bitcoin Cash nodes you choose.
 
 - **Upstream repo:** <https://github.com/cashstratum/cashstratum>
 - **Wrapper repo:** <https://github.com/Start9-Community/bch-elopool-startos>
@@ -75,7 +75,7 @@ One volume, plus a read-only view of what the selected node publishes for its de
 
 **Share-log retention is per pool.** The dashboard keeps and counts the newest share-log files, up to 500 of them and 16 MiB in all (the newest file is always kept, and read only up to that size), and removes empty height directories untouched for an hour. The entrypoint refreshes the current and next two height directories every 30 seconds to protect live logging paths from that cleanup.
 
-**Only what the node publishes for its dependents is mounted, and only into the package's own container** — no subcontainer sees any of the node's files. What is read from it is which chain the node is on, whether it reports itself synced, and — for two of the three nodes — the RPC credentials it published there. The chain and credentials are read reactively, so a node that switches chains or changes its RPC login restarts the service onto it.
+**Only what the node publishes for its dependents is mounted, and only into the package's own container** — no subcontainer sees any of the node's files. What is read from it is which chain the node is on, whether it reports itself synced, and — for three of the four nodes — the RPC credentials it published there. The chain and credentials are read reactively, so a node that switches chains or changes its RPC login restarts the service onto it.
 
 ## File Models
 
@@ -92,17 +92,18 @@ The store holds the node selection, the payout address, the fee, the pool identi
 
 ## Dependencies
 
-Three declared, all optional, **exactly one enabled** — whichever node you select.
+Four declared, all optional, **exactly one enabled** — whichever node you select.
 
 | Dependency          | Required         | Version         | Health checks required | Why                            |
 | ------------------- | ---------------- | --------------- | ---------------------- | ------------------------------ |
 | Bitcoin Cash Node   | Only if selected | `>=29.0.0:17`   | `primary`              | Block templates and submission |
 | Bitcoin Cash Daemon | Only if selected | `>=0.22.2:8`    | `rpc-plaintext`        | The same                       |
 | Flowee the Hub      | Only if selected | `>=2026.5.2:19` | `primary`              | The same                       |
+| Knuth               | Only if selected | `>=1.10.0:1`    | `primary`              | The same                       |
 
 **They are gated on being up, not on being synced** — a node's initial sync takes days, and reporting that the chain is behind is more useful than refusing to start for the duration. The Node health check is what reports it.
 
-**Each node is dialed differently:** Bitcoin Cash Node remaps its RPC port per chain, so which port to resolve depends on the chain it is on; Bitcoin Cash Daemon is dialed through its plaintext proxy so no certificate has to be trusted; and **Flowee keeps only a hash of each RPC password**, so this package mints its own credential and asks Flowee to register it.
+**Each node is dialed differently:** Bitcoin Cash Node and Knuth remap their RPC port per chain, so which port to resolve depends on the chain the node is on; Knuth serves JSON-RPC only when it is turned on and builds block templates only in its full database mode, so selecting it raises a task on Knuth to set both; Bitcoin Cash Daemon is dialed through its plaintext proxy so no certificate has to be trusted; and **Flowee keeps only a hash of each RPC password**, so this package mints its own credential and asks Flowee to register it.
 
 A task this package raised on a node you have switched away from is hidden while that node is not selected; it returns if you select that node again.
 
@@ -125,7 +126,7 @@ Three interfaces.
 
 **Shared mining pays the whole block to your payout address**, and settling with the miners who contributed is then between you and them, off-chain. A pool fee on that endpoint would only take a cut of your own reward, so the package writes it as zero.
 
-**Solo mining pays the finder**, which is what gives a fee something to take a share of. The fee is a percentage, and ckpool only pays it out when a fee address validates — so **without that address, no fee is taken however high the percentage is set**. The package writes the address alongside the fee whenever the fee is non-zero.
+**Solo mining pays the finder**, which is what gives a fee something to take a share of. The fee is a percentage, and CashStratum refuses to start when a fee is set without a valid address for it. The package writes the address alongside the fee whenever the fee is non-zero: the developers' on a new install, or your payout address, as chosen in Configure.
 
 **A solo miner's username is its payout address.** A username that is not an address at all mines to your payout address instead; one shaped like an address that fails its checksum or belongs to another chain is refused at login.
 
@@ -155,7 +156,7 @@ Four actions.
 
 ### Select Node Backend
 
-Chooses which of the three Bitcoin Cash nodes both pools mine against.
+Chooses which of the four Bitcoin Cash nodes both pools mine against.
 
 - **What it changes:** the selection, and through it the dependency, the mount, and the RPC address.
 - **Cost:** both pools restart onto the new node.
@@ -166,7 +167,7 @@ Chooses which of the three Bitcoin Cash nodes both pools mine against.
 
 The payout address, the fee, the pool identifier written into blocks, and the starting difficulty.
 
-- **The address does two jobs**: it is where a shared block pays, and it is where the solo fee is collected.
+- **The address does two jobs**: it is where a shared block pays, and it is where the solo fee goes if you choose to keep it. On a new install the fee is 2% and goes to the developers of CashStratum and of this package.
 - **The fee applies to solo only** — see [Network Access and Interfaces](#network-access-and-interfaces).
 - **Starting Difficulty** sets `startdiff` and `highdiff`. The solo port uses `highdiff` as its initial difficulty and default vardiff floor.
 - **The address is checked against the node's chain by prefix**, locally. The node is not asked, because this fork decodes Cash addresses itself and never needed to.
@@ -187,14 +188,14 @@ Shows what to type into mining hardware for each endpoint.
 
 Up to four, one of which lands on another package.
 
-| Task                | Raised on    | Severity   | Raised when                                        | Cleared when           |
-| ------------------- | ------------ | ---------- | -------------------------------------------------- | ---------------------- |
-| Select Node Backend | This package | `critical` | Install                                            | The action runs        |
-| Configure           | This package | `critical` | Install                                            | The action runs        |
-| Configure (address) | This package | `critical` | A start with no address, or one on the wrong chain | A valid address is set |
-| Register credential | `flowee`     | `critical` | Flowee is selected                                 | Flowee registers it    |
+| Task                | Raised on    | Severity    | Raised when                                        | Cleared when           |
+| ------------------- | ------------ | ----------- | -------------------------------------------------- | ---------------------- |
+| Select Node Backend | This package | `critical`  | Install                                            | The action runs        |
+| Configure           | This package | `critical`  | Install                                            | The action runs        |
+| Configure (address) | This package | `important` | A start with no address, or one on the wrong chain | A valid address is set |
+| Register credential | `flowee`     | `critical`  | Flowee is selected                                 | Flowee registers it    |
 
-The address task is raised from the start-up path with its own replay key, so it reappears whenever the address goes missing or stops matching the chain.
+The address task is raised from the start-up path with its own replay key, so it reappears whenever the address goes missing or stops matching the chain. It is `important`, not `critical`: StartOS does not start a service again while a critical task is open, so switching the node back to the address's chain could not bring the pool up.
 
 ## Health Checks
 
@@ -223,7 +224,7 @@ A restored instance comes back on the same node with the same address and fee, r
 
 1. **Two pools, one configuration.** Address, fee, identifier and difficulty are shared; only the mode and the ports differ.
 2. **The fee only applies to solo.** On the shared pool it is written as zero, because the block already pays you.
-3. **A fee with no address collects nothing**, silently — ckpool gates the fee output on the address validating.
+3. **A solo fee needs an address.** CashStratum refuses to start without one, so the package always writes both.
 4. **Nothing is authenticated**, on either stratum port or the dashboard.
 5. **Stratum is unencrypted** — that is the protocol.
 6. **A node is required but not required to be synced.** Blocks found while it is behind would be orphaned, and the Node check says so.
@@ -268,7 +269,7 @@ actions:
 tasks:
   - { action: select-node, severity: critical } # install
   - { action: configure, severity: critical } # install
-  - { action: configure, severity: critical, replayId: payout-address } # raised from main
+  - { action: configure, severity: important, replayId: payout-address } # raised from main
   - { on: flowee, action: create-dependent-credential, severity: critical }
 health_checks:
   - pool # "Shared Mining"; scrapes the log before probing the port

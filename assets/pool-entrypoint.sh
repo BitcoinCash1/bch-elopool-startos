@@ -17,9 +17,10 @@ RPC_TARGET=$(jq -r '.btcd[0].url // empty' "$CONF" 2>/dev/null)
 RPC_USER=$(jq -r '.btcd[0].auth // empty' "$CONF" 2>/dev/null)
 RPC_PASS=$(jq -r '.btcd[0].pass // empty' "$CONF" 2>/dev/null)
 
-# Clear sharelog state so worker difficulty always resets from startdiff on
-# restart. Stale high-difficulty entries otherwise leave miners looking idle.
-rm -rf /data/${MODE}/log/???????? /data/${MODE}/log/clients.json 2>/dev/null
+# Clear the share logs, so the dashboard counts from this start, and keep the
+# pool's own log of the last run. Its old lines must not reach the health check.
+rm -rf /data/${MODE}/log/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f] /data/${MODE}/log/clients.json 2>/dev/null
+mv -f "/data/${MODE}/log/${MODE}.log" "/data/${MODE}/log/${MODE}.log.1" 2>/dev/null
 
 # Clean the socket directory left by a previous run
 rm -rf "/tmp/${MODE}" 2>/dev/null

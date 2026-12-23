@@ -4,28 +4,38 @@ import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '1.11.0:2',
+  version: '1.11.0:3',
   releaseNotes: {
-    en_US: `- Updates the pool software to CashStratum v1.11.0. The two earlier 1.11.0 packages did not build, so this is the first one you can install.
-- Starting Difficulty is also the default minimum on the solo port, and its description now says so.
-- The health check reports a payout address the node rejects. Before, it did not recognise the message of the new pool software.
-- Connection Info leaves out the internal address startos.internal, which miners cannot reach. When no other address is enabled, it points to the mining interfaces.`,
-    es_ES: `- Actualiza el software del pool a CashStratum v1.11.0. Los dos paquetes 1.11.0 anteriores no se pudieron compilar, así que este es el primero que puedes instalar.
-- La dificultad inicial es también el mínimo predeterminado en el puerto de minería en solitario, y su descripción ahora lo indica.
-- La comprobación de estado avisa cuando el nodo rechaza la dirección de pago. Antes no reconocía el mensaje del nuevo software.
-- Información de conexión omite la dirección interna startos.internal, inaccesible para los mineros. Si no hay otra dirección activada, remite a las interfaces de minería.`,
-    de_DE: `- Aktualisiert die Pool-Software auf CashStratum v1.11.0. Die beiden früheren 1.11.0-Pakete ließen sich nicht bauen, daher ist dies das erste installierbare.
-- Die Start-Schwierigkeit ist am Solo-Port auch die standardmäßige Mindestschwierigkeit, und ihre Beschreibung sagt das jetzt.
-- Die Statusprüfung meldet eine vom Knoten abgelehnte Auszahlungsadresse. Bisher erkannte sie die Meldung der neuen Pool-Software nicht.
-- Verbindungsinformationen lässt die interne Adresse startos.internal weg, die Miner nicht erreichen können. Ist keine andere Adresse aktiviert, verweist die Aktion auf die Mining-Schnittstellen.`,
-    pl_PL: `- Aktualizuje oprogramowanie puli do CashStratum v1.11.0. Dwóch wcześniejszych pakietów 1.11.0 nie udało się zbudować, więc ten jest pierwszym, który można zainstalować.
-- Trudność początkowa jest też domyślnym minimum na porcie solo, a jej opis teraz o tym informuje.
-- Kontrola stanu zgłasza adres wypłaty odrzucony przez węzeł. Wcześniej nie rozpoznawała komunikatu nowego oprogramowania.
-- Informacje o połączeniu pomijają wewnętrzny adres startos.internal, niedostępny dla koparek. Gdy żaden inny adres nie jest włączony, odsyłają do interfejsów kopania.`,
-    fr_FR: `- Met à jour le logiciel du pool vers CashStratum v1.11.0. Les deux paquets 1.11.0 précédents n’ont pas pu être compilés, celui-ci est donc le premier installable.
-- La difficulté de départ est aussi le minimum par défaut sur le port solo, et sa description l’indique désormais.
-- Le contrôle de santé signale une adresse de paiement refusée par le nœud. Auparavant, il ne reconnaissait pas le message du nouveau logiciel.
-- Infos de connexion omet l’adresse interne startos.internal, inaccessible aux mineurs. Si aucune autre adresse n’est activée, elle renvoie aux interfaces de minage.`,
+    en_US: `- Fix: a health check could get stuck, and stopping the service could take longer than it should.
+- Fix: when the payout address and the node are on different chains, switching the node back now brings the pool up again. Before, it stayed stopped until you ran Configure.
+- Fix: miners now get new work right after a new block. Before, they could keep working on the old block for up to 5 seconds.
+- Fix: the health checks no longer show a stopped node as fine, and they recover soon after the node is back.
+- Fix: the dashboard never counted found blocks. Round Progress and Luck are now right too.
+- The pool's log of the previous run is kept.`,
+    es_ES: `- Corrección: una comprobación de estado podía quedarse bloqueada y detener el servicio podía tardar más de lo debido.
+- Corrección: si la dirección de pago y el nodo están en cadenas distintas, volver al nodo correcto ahora pone el pool en marcha de nuevo. Antes seguía detenido hasta ejecutar Configurar.
+- Corrección: los mineros reciben ahora trabajo nuevo justo después de un bloque nuevo. Antes podían seguir trabajando en el bloque anterior hasta 5 segundos.
+- Corrección: las comprobaciones de estado ya no muestran como correcto un nodo detenido, y se recuperan poco después de que el nodo vuelva.
+- Corrección: el panel nunca contaba los bloques encontrados. El progreso de la ronda y la suerte también son correctos ahora.
+- Se conserva el registro del pool de la ejecución anterior.`,
+    de_DE: `- Korrektur: Eine Zustandsprüfung konnte hängen bleiben, und das Stoppen des Dienstes konnte länger dauern als nötig.
+- Korrektur: Wenn Auszahlungsadresse und Node auf verschiedenen Chains liegen, läuft der Pool nach dem Zurückwechseln des Nodes jetzt wieder an. Bisher blieb er gestoppt, bis Sie Konfigurieren ausführten.
+- Korrektur: Miner erhalten jetzt direkt nach einem neuen Block neue Arbeit. Bisher konnten sie bis zu 5 Sekunden am alten Block weiterarbeiten.
+- Korrektur: Die Zustandsprüfungen zeigen einen gestoppten Node nicht mehr als in Ordnung an und erholen sich kurz nach seiner Rückkehr.
+- Korrektur: Das Dashboard zählte gefundene Blöcke nie. Rundenfortschritt und Glück stimmen jetzt ebenfalls.
+- Das Pool-Log des vorherigen Laufs bleibt erhalten.`,
+    pl_PL: `- Poprawka: kontrola stanu mogła się zawiesić, a zatrzymanie usługi mogło trwać dłużej, niż powinno.
+- Poprawka: gdy adres wypłat i węzeł są na różnych łańcuchach, powrót do właściwego węzła teraz ponownie uruchamia pulę. Wcześniej pozostawała zatrzymana do czasu użycia akcji Konfiguruj.
+- Poprawka: koparki dostają teraz nową pracę zaraz po nowym bloku. Wcześniej mogły pracować nad starym blokiem jeszcze przez 5 sekund.
+- Poprawka: kontrole stanu nie pokazują już zatrzymanego węzła jako sprawnego i wracają do normy wkrótce po jego powrocie.
+- Poprawka: panel nigdy nie liczył znalezionych bloków. Postęp rundy i szczęście są teraz również poprawne.
+- Dziennik kopalni z poprzedniego uruchomienia jest zachowywany.`,
+    fr_FR: `- Correction : une vérification d’état pouvait rester bloquée et l’arrêt du service pouvait prendre plus de temps que nécessaire.
+- Correction : si l’adresse de paiement et le nœud sont sur des chaînes différentes, revenir au bon nœud relance maintenant le pool. Avant, il restait arrêté jusqu’à ce que vous exécutiez Configurer.
+- Correction : les mineurs reçoivent désormais du nouveau travail juste après un nouveau bloc. Avant, ils pouvaient continuer sur l’ancien bloc jusqu’à 5 secondes.
+- Correction : les vérifications d’état n’indiquent plus qu’un nœud arrêté fonctionne, et elles se rétablissent peu après son retour.
+- Correction : le tableau de bord ne comptait jamais les blocs trouvés. La progression du round et la chance sont désormais justes elles aussi.
+- Le journal du pool de l’exécution précédente est conservé.`,
   },
   migrations: {
     up: async ({ effects }) => {},

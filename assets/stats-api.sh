@@ -38,11 +38,17 @@ JQ_DEFS='def hr2n:
 # WebUI expects: hashrate5m (numeric H/s), workers, accepted, bestshare.
 read_pool_stats() {
   STATUS="/data/${1}/log/pool/pool.status"
-  # Count solved blocks from block files written by ckpool/asicseer-pool
-  BLOCKS_DIR="/data/${1}/log/pool/blocks"
+  # record_blocks keeps one file per block the pool found.
+  # Orphaned blocks are renamed to N.orphaned and do not count. "diff" is the
+  # work of the round that ended with the block, in percent of one block.
   SOLVED=0
-  if [ -d "$BLOCKS_DIR" ]; then
-    SOLVED=$(ls "$BLOCKS_DIR" 2>/dev/null | wc -l | tr -d ' ')
+  SOLVED_DIFF=0
+  FOUND=$(find "/data/${1}/log/pool/blocks" -maxdepth 1 -type f \
+            \( -name '*.confirmed' -o -name '*.unconfirmed' \) -exec cat {} + 2>/dev/null \
+            | jq -rs '"\(length) \(map(.diff // 0) | add // 0)"' 2>/dev/null)
+  if [ -n "$FOUND" ]; then
+    SOLVED=${FOUND% *}
+    SOLVED_DIFF=${FOUND#* }
   fi
 
   if [ -s "$STATUS" ]; then
@@ -60,6 +66,7 @@ read_pool_stats() {
       runtime:     (.runtime // 0),
       diff:        ((.diff // "0") | if type == "string" then (tonumber // 0) else (. // 0) end),
       SolvedBlocks: '"$SOLVED"',
+      SolvedRounds: '"$SOLVED_DIFF"',
       status:      "ok",
       status_message: "Pool stats active"
     }' "$STATUS" 2>/dev/null || echo '{}'
@@ -70,6 +77,23 @@ read_pool_stats() {
       echo '{"hashrate5m":0,"hashrate1m":0,"hashrate1hr":0,"hashrate1d":0,"hashrate7d":0,"workers":0,"users":0,"accepted":0,"rejected":0,"bestshare":0,"runtime":0,"diff":0,"SolvedBlocks":0,"status":"initializing","status_message":"Pool status file not created yet"}'
     fi
   fi
+}
+
+# ── Record the blocks a pool found ─────────────────────────────────
+# CashStratum only logs them. $2 is the round's work as last seen before the
+# block, because the pool starts that figure again at 0 with every block.
+record_blocks() {
+  DIR="/data/${1}/log/pool/blocks"
+  LOG="/data/${1}/log/${1}.log"
+  for HEIGHT in $(tail -qn 2000 "${LOG}.1" "$LOG" 2>/dev/null \
+                    | sed -nE 's/^\[[0-9: .-]+\] Solved and confirmed block ([0-9]+) by .*/\1/p'); do
+    [ -e "${DIR}/${HEIGHT}.confirmed" ] && continue
+    mkdir -p "$DIR" && printf '{"diff":%s}\n' "${2:-0}" > "${DIR}/${HEIGHT}.confirmed"
+  done
+}
+
+round_work() {
+  jq -rs 'add | .diff // 0 | tonumber? // 0' "/data/${1}/log/pool/pool.status" 2>/dev/null
 }
 
 # ── Read connected-client count from pool.status ──
@@ -214,7 +238,14 @@ read_workers_data() {
 printf '%s' "{\"poolPort\":${POOL_PORT:-0},\"soloPort\":${SOLO_PORT:-0}}" \
   > "${API_DIR}/config.json.tmp" && mv "${API_DIR}/config.json.tmp" "${API_DIR}/config.json"
 
+POOL_ROUND=0
+SOLO_ROUND=0
 while true; do
+  record_blocks pool "$POOL_ROUND"
+  record_blocks solo "$SOLO_ROUND"
+  POOL_ROUND=$(round_work pool)
+  SOLO_ROUND=$(round_work solo)
+
   # ── Pool mode stats (from /data/pool/log/)
   POOL_STATS=$(read_pool_stats pool)
   POOL_USERS=$(read_users_data pool)
